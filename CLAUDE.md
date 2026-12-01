@@ -17,7 +17,7 @@
    - `docs/features.md`: every rule, number and edge case.
    - `README.md`: one line per feature, How to use it, Privacy and storage (any `localStorage` key or outside request), Repository map / Tech / Run locally. No version or date badges, no changelog.
    - `tests/README.md`: the "What each file covers" table, setups, Known issues.
-   - `docs/screenshot.png` when the main screen changes noticeably (1440×900, date frozen 6 Nov 2026, default example plan, no personal data).
+   - `docs/screenshot.png` when the main screen changes noticeably: `npm run screenshot` (`scripts/screenshot.mjs`: 1440×900, dark, date frozen 6 Nov 2026, default example plan, outside requests blocked, so no personal data).
 3. **Tests:**
    - Behaviour change → test change. Engine change → Node test in `tests/engine/engine.unit.mjs`; re-check the five athlete profiles when plan building changes.
    - Never run the full `npm test` locally (six setups). Run `npm run typecheck`, `npm run test:engine` and the spec files the change touches on `desktop-chrome` and `iphone-16-safari` (`npx playwright test <spec> --project=desktop-chrome --project=iphone-16-safari`); CI runs all six setups on the PR. Copy, labels or tiny CSS → the affected spec on `desktop-chrome` plus the version/changelog test is enough.
