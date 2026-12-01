@@ -21,13 +21,15 @@ export function stepEffort(x, sesE) {
 export function stepSecKm(x, e, P) {
   return x.pace
     ? P.sec[x.pace]
-    : e === "recovery"
-      ? P.sec.easy * 1.1
-      : e === "hard"
-        ? P.sec.interval
-        : e === "tempo"
-          ? P.sec.tempo
-          : P.sec.easy;
+    : x.p === "work" && x.g && x.g[0] === "d" && e !== "recovery"
+      ? P.sec.easy /* a whole custom quality run with no pace (BB-95): timed at easy pace, as before */
+      : e === "recovery"
+        ? P.sec.easy * 1.1
+        : e === "hard"
+          ? P.sec.interval
+          : e === "tempo"
+            ? P.sec.tempo
+            : P.sec.easy;
 }
 function workoutSegs(wp, sesE, P) {
   const segs = [];
