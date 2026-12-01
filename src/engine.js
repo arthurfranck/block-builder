@@ -551,7 +551,8 @@ function watchPlan(kind, km, w) {
     };
   if (w.fast && km > w.fast)
     return { blocks: [{ n: 1, steps: [easy(km - w.fast, "easy"), easy(w.fast, w.fastPace)] }] };
-  return { blocks: [{ n: 1, steps: [easy(km, kind === "recovery" ? null : "easy")] }] };
+  /* no pace target for recovery runs, nor for a quality run the engine has no structure for (custom types, BB-95) */
+  return { blocks: [{ n: 1, steps: [easy(km, kind === "recovery" || kind === "hard" ? null : "easy")] }] };
 }
 
 function generate(inp, types) {
@@ -767,7 +768,7 @@ function generate(inp, types) {
       hardKm = hs.reduce((a, x) => a + x.km, 0);
     }
     /* BB-48: hard-pace km under HARD_GEN of the week's target (the week check warns above HARD_SHARE) */
-    const hpKm = (a) => a.reduce((k, x) => k + hardPaceKm(x, P), 0);
+    const hpKm = (a) => a.reduce((k, x) => k + hardPaceKm(x, P, target), 0);
     for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * target && sc >= 0.249; sc -= 0.05) {
       hScale = sc;
       hs = build(sc);
@@ -1128,19 +1129,24 @@ function longBoxedIn(inp) {
 }
 /* km run at hard pace in a quality session (BB-48, prototyped in BB-57): its watch workout's work steps, warm-up,
    cool-down, recoveries and easy-paced parts left out; steps in time turned into km at their pace (no pace given:
-   hills and fartlek efforts, at interval pace). Long runs, and marathon pace inside them, don't count. */
+   hills and fartlek efforts, at interval pace). Long runs, and marathon pace inside them, don't count.
+   BB-95: a quality run with no step at hard pace (custom types: the engine doesn't know their structure) counts its km
+   less the warm-up and cool-down a built-in quality run gets at that weekly volume (vol, km). */
 const HARD_PACES = ["tempo", "interval", "rep", "race", "mp"];
-function hardPaceKm(s, P) {
-  if (!s || s.kind !== "hard" || !s.watch || !Array.isArray(s.watch.blocks)) return 0;
+function hardPaceKm(s, P, vol) {
+  if (!s || s.kind !== "hard") return 0;
+  const unknown = () => Math.max(0, (+s.km || 0) - 2 * WU_KM(+vol || 0));
+  if (!s.watch || !Array.isArray(s.watch.blocks)) return unknown();
   let k = 0;
   for (const b of s.watch.blocks)
     for (const x of (b && b.steps) || []) {
       if (!x || x.p !== "work" || !Array.isArray(x.g) || (x.pace && !HARD_PACES.includes(x.pace))) continue;
+      if (!x.pace && x.g[0] === "d") continue; /* a distance with no pace: the whole run of a custom type (BB-95) */
       const v = +x.g[1] || 0,
         sec = P.sec[x.pace || "interval"];
       k += (+b.n || 1) * (x.g[0] === "t" ? kmIn(v, sec) : v);
     }
-  return k;
+  return k > 0 ? k : unknown();
 }
 function weekChecks(w, inp, prev) {
   const out = [],
@@ -1178,7 +1184,7 @@ function weekChecks(w, inp, prev) {
      fewer than 3 runs, where one session is a third of the running or more */
   const P = paces(inp),
     tot = ss.reduce((a, s) => a + (+s.km || 0), 0),
-    hk = ss.reduce((a, s) => a + hardPaceKm(s, P), 0);
+    hk = ss.reduce((a, s) => a + hardPaceKm(s, P, tot), 0);
   if (ss.length === w.sessions.length && ss.length >= 3 && tot > 0 && hk > HARD_SHARE * tot + 0.05)
     out.push({ k: "hardShare", txt: t("wk_hardShare", { km: +hk.toFixed(1), pct: Math.round((100 * hk) / tot) }) });
   return out;

@@ -582,7 +582,7 @@
       };
     if (w.fast && km > w.fast)
       return { blocks: [{ n: 1, steps: [easy(km - w.fast, "easy"), easy(w.fast, w.fastPace)] }] };
-    return { blocks: [{ n: 1, steps: [easy(km, kind === "recovery" ? null : "easy")] }] };
+    return { blocks: [{ n: 1, steps: [easy(km, kind === "recovery" || kind === "hard" ? null : "easy")] }] };
   }
   function generate(inp, types) {
     const D = distKm(inp), c = cat(D), P = paces(inp);
@@ -767,7 +767,7 @@
         hs = build(hScale);
         hardKm = hs.reduce((a, x) => a + x.km, 0);
       }
-      const hpKm = (a) => a.reduce((k2, x) => k2 + hardPaceKm(x, P), 0);
+      const hpKm = (a) => a.reduce((k2, x) => k2 + hardPaceKm(x, P, target), 0);
       for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * target && sc >= 0.249; sc -= 0.05) {
         hScale = sc;
         hs = build(sc);
@@ -1070,16 +1070,19 @@
     return !days.some((d) => d !== L && cyc(d, L) >= 2);
   }
   var HARD_PACES = ["tempo", "interval", "rep", "race", "mp"];
-  function hardPaceKm(s, P) {
-    if (!s || s.kind !== "hard" || !s.watch || !Array.isArray(s.watch.blocks)) return 0;
+  function hardPaceKm(s, P, vol) {
+    if (!s || s.kind !== "hard") return 0;
+    const unknown = () => Math.max(0, (+s.km || 0) - 2 * WU_KM(+vol || 0));
+    if (!s.watch || !Array.isArray(s.watch.blocks)) return unknown();
     let k = 0;
     for (const b of s.watch.blocks)
       for (const x of b && b.steps || []) {
         if (!x || x.p !== "work" || !Array.isArray(x.g) || x.pace && !HARD_PACES.includes(x.pace)) continue;
+        if (!x.pace && x.g[0] === "d") continue;
         const v = +x.g[1] || 0, sec = P.sec[x.pace || "interval"];
         k += (+b.n || 1) * (x.g[0] === "t" ? kmIn(v, sec) : v);
       }
-    return k;
+    return k > 0 ? k : unknown();
   }
   function weekChecks(w, inp, prev) {
     const out = [], ss = w.sessions.filter((s) => s.kind !== "race");
@@ -1103,7 +1106,7 @@
     );
     if (pairs.length) out.push({ k: "b2b", txt: t("wk_b2b", { pairs: pairs.join(", ") }) });
     if (+inp.runs < 7 && new Set(w.sessions.map((s) => s.day)).size >= 7) out.push({ k: "noRest", txt: t("wk_noRest") });
-    const P = paces(inp), tot = ss.reduce((a, s) => a + (+s.km || 0), 0), hk = ss.reduce((a, s) => a + hardPaceKm(s, P), 0);
+    const P = paces(inp), tot = ss.reduce((a, s) => a + (+s.km || 0), 0), hk = ss.reduce((a, s) => a + hardPaceKm(s, P, tot), 0);
     if (ss.length === w.sessions.length && ss.length >= 3 && tot > 0 && hk > HARD_SHARE * tot + 0.05)
       out.push({ k: "hardShare", txt: t("wk_hardShare", { km: +hk.toFixed(1), pct: Math.round(100 * hk / tot) }) });
     return out;
@@ -5615,7 +5618,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
   }
 
   // src/app.js
-  var VERSION = "1.15.0";
+  var VERSION = "1.15.1";
   $("#appVersion").textContent = "Block Builder v" + VERSION;
   BBEngine.setLocale({ t: t2, days: () => DAYS, fmtDate: fmtDate2 });
   initSetup();

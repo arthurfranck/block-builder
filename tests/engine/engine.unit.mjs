@@ -440,7 +440,25 @@ describe('BB-48 · quality sized to the runner', () => {
     assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 6, steps: [{ p: 'work', g: ['t', 75], pace: null }] }] }), P), (6 * 75) / P.sec.interval);
     assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 6], pace: 'easy' }, { p: 'work', g: ['d', 3], pace: 'tempo' }] }] }), P), 3);
     assert.equal(E.hardPaceKm(sess('long', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 20], pace: 'easy' }, { p: 'work', g: ['d', 10], pace: 'race' }] }] }), P), 0);
-    assert.equal(E.hardPaceKm(sess('hard', null), P), 0);
+    // BB-95: a quality run with no step at hard pace (custom types) counts its km less a default warm-up and cool-down
+    assert.equal(E.hardPaceKm(sess('hard', null), P), 10 - 2 * 2);
+    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: null }] }] }), P, 80), 10 - 2 * 3);
+    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: 'easy' }] }] }), P, 55), 10 - 2 * 2.5); // saved before BB-95
+    assert.equal(E.hardPaceKm(sess('easy', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: null }] }] }), P), 0);
+  });
+
+  test('custom quality types: watch step without a pace, km less warm-up and cool-down count at hard pace (BB-95)', () => {
+    const inp = { ...base, dist: 'hm', runs: 5, days: [0, 1, 2, 3, 4], longDay: 4, curVol: 55, curLong: 16, weeks: 12, level: 'regular' };
+    const ty = types([]).map((t) => (t.kind === 'hard' ? { ...t, on: false } : t));
+    ty.push({ id: 'track', name: 'Track session', kind: 'hard', on: true, phases: ['build', 'peak'], tpl: '' });
+    const plan = E.generate(inp, ty), P = E.paces(inp);
+    const custom = plan.weeks.flatMap((w) => w.sessions.filter((s) => s.typeId === 'track').map((s) => ({ s, w })));
+    assert.ok(custom.length > 0, 'the custom type is used');
+    for (const { s, w } of custom) {
+      assert.deepEqual(s.watch, { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', s.km], pace: null }] }] });
+      const wu = w.km >= 70 ? 3 : w.km >= 50 ? 2.5 : 2;
+      assert.equal(E.hardPaceKm(s, P, w.km), Math.max(0, s.km - 2 * wu));
+    }
   });
 
   test('week check: more than ~25% of the week at hard pace, also after edits; not on race week or below 3 runs', () => {

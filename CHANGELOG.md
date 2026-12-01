@@ -2,6 +2,12 @@
 
 All notable changes to Block Builder. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [Semantic Versioning](https://semver.org).
 
+## [1.15.1] - 2026-12-01
+
+### Fixed
+- Your own quality run types now count toward the hard-pace warning: their km less a warm-up and cool-down, as a built-in quality run would have that week. They used to count as 0 km (BB-95).
+- Your own quality run types no longer go to the watch with an easy-pace target; they go with no pace target (BB-95).
+
 ## [1.15.0] - 2026-12-01
 
 ### Added
