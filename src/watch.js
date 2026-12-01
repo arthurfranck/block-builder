@@ -214,7 +214,7 @@ export function sendToWatch(items, title, zipBase) {
   let cur = getDevice();
   modal(
     html`<h2>${t("sendTitle")}</h2><p class="hint" style="margin:0">${esc(title)}</p>
-  <div class="devices" role="radiogroup" aria-label="${t("device")}">${htmlJoin(DEVICES.map((d) => html`<button type="button" role="radio" class="device" data-dev="${d.k}" aria-checked="${d.k === cur}"><b>${esc(d.name())}</b><span>${t("devFiles", { ext: d.ext })}</span></button>`))}</div>
+  <div class="devices" role="radiogroup" aria-label="${t("device")}">${htmlJoin(DEVICES.map((d) => html`<button type="button" role="radio" class="option device" data-dev="${d.k}" aria-checked="${d.k === cur}"><b>${esc(d.name())}</b><span>${t("devFiles", { ext: d.ext })}</span></button>`))}</div>
   <p class="hint" id="devHelp" style="margin:0"></p>
   <div class="actions"><button class="btn" id="dCancel">${t("cancel")}</button><button class="btn primary" id="dGo">${t("download")}</button></div>`,
     (m) => {

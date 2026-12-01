@@ -1,6 +1,6 @@
 # Block Builder features in detail
 
-What the page does, rule by rule. The [README](../README.md) has the one-line version of each feature; this page has the numbers and the edge cases. Keep both in step with `index.html` and `engine.js`.
+What the page does, rule by rule. The [README](../README.md) has the one-line version of each feature; this page has the numbers and the edge cases. Keep both in step with `index.html`, `styles.css` and `engine.js`.
 
 - [Building the plan](#building-the-plan)
 - [Checks and warnings](#checks-and-warnings)

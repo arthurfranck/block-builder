@@ -208,7 +208,7 @@ export function renderWx() {
     const sug = (S.inputs.race && S.inputs.race.city) || (WX.loc && WX.loc.name) || "";
     sum = html`${wxIcon(2)}<span>${WX.loc ? html`<b>${t("wxTitle")}</b> · ${city}` : t("wxAdd")}</span>`;
     more = html`<span class="hint">${t("wxSet")}</span>
-    <form id="wxForm"><input id="wxQ" aria-label="${esc(t("wxCity"))}" placeholder="${esc(t("wxCityPh"))}" value="${esc(sug)}" autocomplete="address-level2"><button class="btn sm primary" type="submit" ${WX.busy ? "disabled" : ""}>${t("wxGo")}</button></form>
+    <form id="wxForm"><input class="input" id="wxQ" aria-label="${esc(t("wxCity"))}" placeholder="${esc(t("wxCityPh"))}" value="${esc(sug)}" autocomplete="address-level2"><button class="btn sm primary" type="submit" ${WX.busy ? "disabled" : ""}>${t("wxGo")}</button></form>
     <div class="wxloc">${navigator.geolocation ? html`<button type="button" class="icon-btn" data-act="wxgeo">${t("wxGeo")}</button>` : ""}${WX.busy ? html`<span>${t("wxLoading")}</span>` : ""}</div>
     ${errMsg ? html`<span class="hint">${errMsg}</span>` : ""}`;
   } else {

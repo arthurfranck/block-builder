@@ -23,10 +23,13 @@ test.describe('default example plan', () => {
     await expect(page.locator('#appVersion')).toHaveText(`Block Builder v${VERSION}`);
   });
 
-  test('index.html loads every script of its own with ?v= set to the page version (BB-74)', () => {
+  test('index.html loads every script and stylesheet of its own with ?v= set to the page version (BB-74)', () => {
     const srcs = [...read('index.html').matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
     // BB-86: the engine is bundled into app.js, so two scripts.
     expect(srcs).toEqual([`theme.js?v=${VERSION}`, `app.js?v=${VERSION}`]);
+    // BB-82: one stylesheet, versioned the same way
+    const css = [...read('index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+    expect(css).toEqual([`styles.css?v=${VERSION}`]);
   });
 
   test('the latest CHANGELOG.md entry is the page version', () => {

@@ -46,9 +46,9 @@ test('reads a weight range and refuses two files that would get the same name', 
   assert.throws(() => groupFaces(twoFiles, ['latin']), /archivo-latin.woff2: Google serves several files/);
 });
 
-test('index.html loads every font from fonts/ and names only files that exist', () => {
+test('styles.css loads every font from fonts/ and names only files that exist', () => {
   const root = new URL('../../', import.meta.url);
-  const html = readFileSync(new URL('index.html', root), 'utf8');
+  const html = readFileSync(new URL('styles.css', root), 'utf8') + readFileSync(new URL('index.html', root), 'utf8');
   const block = html.slice(html.indexOf('/* fonts:start */'), html.indexOf('/* fonts:end */'));
   const urls = [...block.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
   assert.equal(urls.length, 4);

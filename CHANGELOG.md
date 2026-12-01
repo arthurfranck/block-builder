@@ -2,6 +2,11 @@
 
 All notable changes to Block Builder. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [Semantic Versioning](https://semver.org).
 
+## [1.15.2] - 2026-12-01
+
+### Changed
+- Under the hood: the page's styles now live in their own file, with its colours, text sizes, spacing and corners defined once for the dark and the light theme, and the buttons, chips, cards, notes and fields shared across screens. Nothing changes on screen (BB-82).
+
 ## [1.15.1] - 2026-12-01
 
 ### Fixed

@@ -85,10 +85,10 @@ export function renderSetup() {
         ["fitness", "goalFit", "icFit"],
       ].map(
         ([g, a, b]) =>
-          html`<button type="button" class="icard" data-goal="${g}" aria-pressed="${(fit ? "fitness" : "race") === g}"><b>${t(a)}</b><span>${t(b)}</span></button>`,
+          html`<button type="button" class="option icard" data-goal="${g}" aria-pressed="${(fit ? "fitness" : "race") === g}"><b>${t(a)}</b><span>${t(b)}</span></button>`,
       ),
     ),
-    html`<button type="button" class="icard" data-intro="quick"><b>${t("qwOpen")}</b><span>${t("icQuick")}</span></button>`,
+    html`<button type="button" class="option icard" data-intro="quick"><b>${t("qwOpen")}</b><span>${t("icQuick")}</span></button>`,
   ]);
   $("#focusHint").textContent = t("focusHint");
   $("#curVol").value = I.curVol;
@@ -160,10 +160,10 @@ function renderChips() {
       ? document.activeElement.id
       : null;
   const chip = (t, i) =>
-    html`<label class="tchip ${t.on ? "" : "off"}" data-i="${i}"><input type="checkbox" id="t-on-${t.id}" ${t.on ? "checked" : ""} ${t.locked ? "disabled" : ""} aria-label="${esc(tt("useType", { name: t.name }))}"><span class="kind-dot" style="background:${effColor(effort(t.id, t.kind))}" aria-hidden="true"></span>${esc(t.name)}${t.locked ? html`<svg class="lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><title>${tt("alwaysOn")}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ""}</label>`;
+    html`<label class="pill tchip ${t.on ? "" : "off"}" data-i="${i}"><input type="checkbox" id="t-on-${t.id}" ${t.on ? "checked" : ""} ${t.locked ? "disabled" : ""} aria-label="${esc(tt("useType", { name: t.name }))}"><span class="kind-dot" style="background:${effColor(effort(t.id, t.kind))}" aria-hidden="true"></span>${esc(t.name)}${t.locked ? html`<svg class="lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><title>${tt("alwaysOn")}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ""}</label>`;
   const grp = (key, list) =>
     list.length
-      ? html`<div class="tgrp"><span class="lbl" id="tg-${key}">${tt(key)}</span><div class="tchips" role="group" aria-labelledby="tg-${key}">${htmlJoin(list.map(([t, i]) => chip(t, i)))}</div></div>`
+      ? html`<div class="tgrp"><span class="lbl caps" id="tg-${key}">${tt(key)}</span><div class="tchips" role="group" aria-labelledby="tg-${key}">${htmlJoin(list.map(([t, i]) => chip(t, i)))}</div></div>`
       : "";
   const idx = S.types.map((t, i) => [t, i]);
   setHtml($("#typeChips"), [

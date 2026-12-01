@@ -41,12 +41,12 @@ export function renderIntro() {
   const prev =
     n >= 3
       ? ready
-        ? html`<div class="intro-prev"><span class="lbl">${t("loadProfile")}</span><div class="chart">${profileSVG(S.plan.weeks, Math.max(260, (A.clientWidth || 340) - 8))}</div></div>`
+        ? html`<div class="card intro-prev"><span class="lbl">${t("loadProfile")}</span><div class="chart">${profileSVG(S.plan.weeks, Math.max(260, (A.clientWidth || 340) - 8))}</div></div>`
         : html`<p class="hint intro-wait">${t("introWait")}</p>`
       : "";
   setHtml(
     nav,
-    html`${prev}<p class="intro-err" id="introErr" role="alert">${esc(S.introErr || "")}</p>
+    html`${prev}<p class="note intro-err" id="introErr" role="alert">${esc(S.introErr || "")}</p>
   <div class="intro-bar"><button type="button" class="btn" data-intro="back" ${n === 1 ? "hidden" : ""}>${t("introBack")}</button>
   <span class="intro-step">${t("introStep", { n, name: t(STEP_NAMES()[n - 1]) })}</span>
   <button type="button" class="btn primary" data-intro="next">${t(n === 4 ? "introDone" : "introNext")}</button></div>
