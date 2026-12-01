@@ -175,6 +175,9 @@ export const I18N = {
     w_longFast: "Run the last {x} km at {race}.",
     w_longFuel: "Practise race-day fuelling and drinking.",
     w_longPick: "Pick up to {tempo} for the final 10 minutes.",
+    w_longTempo: "Run the last {x} km at {tempo}.",
+    medLong: "Medium-long run",
+    w_medLong: "Mid-week medium-long run: builds endurance between long runs.",
     raceDay: "Race day",
     raceDescV:
       "{lbl} race. Your recent result points to about {time} ({pace}). Start the first km 5 to 10 s/km slower than that, settle, then race the second half.",
@@ -210,6 +213,9 @@ export const I18N = {
     wk_b2b: "{pairs} back to back. Keep an easy day or a rest day between hard runs and the long run.",
     wk_pair: "{a} ({da}) and {b} ({db})",
     wk_noRest: "Runs on all 7 days this week: keep at least one rest day.",
+    wa_wkHardShare: "{w}: more than a quarter of the running at hard pace. Details on the week.",
+    wk_hardShare:
+      "{km} km at hard pace, {pct}% of the week. Keep it to about a quarter: shorten a hard run or make one easy.",
     wa_row: "{days} are {n} days in a row. Keep the middle one easy, or spread your running days.",
     wa_noGap:
       "Every other running day is next to the long run ({long}), so the hard run lands next to it. Add a running day further from it, or move the long run.",
@@ -680,6 +686,9 @@ export const I18N = {
     w_longFast: "Courez les {x} derniers km à {race}.",
     w_longFuel: "Testez votre ravitaillement du jour J.",
     w_longPick: "Accélérez à {tempo} sur les 10 dernières minutes.",
+    w_longTempo: "Courez les {x} derniers km à {tempo}.",
+    medLong: "Sortie moyenne-longue",
+    w_medLong: "Sortie moyenne-longue en milieu de semaine : de l'endurance entre deux sorties longues.",
     raceDay: "Jour de course",
     raceDescV:
       "Course : {lbl}. Votre résultat récent annonce environ {time} ({pace}). Partez 5 à 10 s/km plus lentement sur le premier km, calez-vous, puis faites la course en seconde moitié.",
@@ -722,6 +731,9 @@ export const I18N = {
     wk_b2b: "{pairs} s'enchaînent. Gardez un jour facile ou de repos entre les séances difficiles et la sortie longue.",
     wk_pair: "{a} ({da}) et {b} ({db})",
     wk_noRest: "Des sorties les 7 jours de la semaine : gardez au moins un jour de repos.",
+    wa_wkHardShare: "{w} : plus d'un quart des kilomètres à allure soutenue. Détails sur la semaine.",
+    wk_hardShare:
+      "{km} km à allure soutenue, {pct} % de la semaine. Restez autour d'un quart : raccourcissez une séance difficile ou rendez-en une facile.",
     wa_row: "{days} : {n} jours d'affilée. Gardez celui du milieu facile, ou espacez vos jours de course.",
     wa_noGap:
       "Tous vos autres jours de course touchent la sortie longue ({long}) : la séance difficile tombera juste à côté. Ajoutez un jour plus éloigné, ou déplacez la sortie longue.",

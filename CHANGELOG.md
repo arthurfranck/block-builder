@@ -2,6 +2,14 @@
 
 All notable changes to Block Builder. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [Semantic Versioning](https://semver.org).
 
+## [1.15.0] - 2026-12-01
+
+### Added
+- Quality runs now fit how much you run: warm-ups and cool-downs grow to 2.5 km from 50 km a week and 3 km from 70 km, and tempo runs, intervals and hill sessions grow with your weekly km above 45 km while each stays under its share of the week. At 6 runs a week, one mid-week easy run becomes a medium-long run, and marathon plans add marathon-pace finishes to the long run from the build phase. Experienced runners get the same race-pace long runs (a tempo finish for a 5K or 10K) as their third quality run of the week. A week with more than about a quarter of its km at hard pace now gets a warning, also after your edits (BB-48).
+
+### Changed
+- Race-pace sessions no longer take a third of a small week: a marathon-pace run is now at most 20% of the week (it reached 15 km in a 45 km week), and the plan keeps all its hard-pace running under about a quarter of each week (BB-48).
+
 ## [1.14.3] - 2026-11-26
 
 ### Changed

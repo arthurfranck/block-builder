@@ -1,25 +1,14 @@
 /* Plan engine unit tests (BB-7): run with `npm run test:engine` (Node's own test runner, no browser).
-   The five athlete profiles come from the 2026-11-09 athlete audit (backlog "Athlete test profiles").
+   The five athlete profiles come from the 2026-11-09 athlete audit (backlog "Athlete test profiles"), in profiles.mjs
+   (shared with scripts/profiles.mjs, which prints them week by week).
    Text is not translated here: the engine without setLocale returns keys, so warnings start with their key. */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../../src/engine.js';
 
-const types = (on) => E.TYPE_DEFS.map(([id, kind, dflt, locked, ph]) => ({
-  id, name: id, kind, on: on ? on.includes(id) || locked || id === 'long' : dflt, phases: (ph || E.PHASES).slice(), tpl: '',
-}));
-const base = { goal: 'race', startDate: '2026-11-23', raceDate: '2027-03-14', customKm: 15, race: null, recDist: '0', recTime: '' };
+import { PROFILES, base, types, km } from './profiles.mjs';
 
-const PROFILES = {
-  'A · beginner half, 3 runs, 15 km/wk': { inp: { dist: 'hm', runs: 3, days: [1, 3, 6], longDay: 6, curVol: 15, curLong: 6, weeks: 12 },
-    on: ['tempo', 'intervals', 'hills', 'recovery', 'strides', 'racepace'] },
-  'B · weekend 10K, Fri-Sat-Sun': { inp: { dist: '10k', runs: 3, days: [4, 5, 6], longDay: 6, curVol: 25, curLong: 10, weeks: 10 } },
-  'C · weekday half, Mon-Fri, long run Friday': { inp: { dist: 'hm', runs: 5, days: [0, 1, 2, 3, 4], longDay: 4, curVol: 35, curLong: 12, weeks: 12 } },
-  'D · slow marathon, 4 runs, half in 2:30': { inp: { dist: 'm', runs: 4, days: [1, 2, 4, 6], longDay: 6, curVol: 30, curLong: 14, weeks: 16, recDist: '21.0975', recTime: '2:30:00' } },
-  'E · experienced marathon, 6 runs, 80 km/wk': { inp: { dist: 'm', runs: 6, days: [0, 1, 2, 4, 5, 6], longDay: 6, curVol: 80, curLong: 28, weeks: 16, recDist: '21.0975', recTime: '1:25:00' } },
-};
 const TAPER = { '5k': 1, '10k': 1, hm: 2, m: 3 };
-const km = (w) => w.sessions.reduce((a, s) => a + s.km, 0);
 
 for (const level of ['regular', 'new', 'experienced'])
 for (const [name, { inp: p, on }] of Object.entries(PROFILES)) {
@@ -347,5 +336,129 @@ describe('engine stands alone (BB-79)', () => {
     assert.equal(plan.weeks[0].start, E.nextMonday());
     assert.equal(start.getDay(), 1);
     assert.ok(start > today && start - today <= 7 * 864e5, 'within the coming week');
+  });
+});
+
+describe('BB-48 · quality sized to the runner', () => {
+  const C = { ...base, ...PROFILES['C · weekday half, Mon-Fri, long run Friday'].inp };
+  const D = { ...base, ...PROFILES['D · slow marathon, 4 runs, half in 2:30'].inp };
+  const Ep = { ...base, ...PROFILES['E · experienced marathon, 6 runs, 80 km/wk'].inp };
+  const B = { ...base, ...PROFILES['B · weekend 10K, Fri-Sat-Sun'].inp };
+  const hardOf = (w) => w.sessions.filter((s) => s.kind === 'hard');
+  const longOfW = (w) => w.sessions.find((s) => s.kind === 'long');
+  const fastOf = (s) => (s.watch.blocks[0].steps.length > 1 ? s.watch.blocks[0].steps[1] : null);
+  const full = (w) => !w.cutback && (w.phase === 'build' || w.phase === 'peak');
+
+  test('warm-up and cool-down: 2 km each, 2.5 km from 50 km/wk, 3 km from 70 km/wk', () => {
+    assert.deepEqual([30, 49, 50, 69, 70, 120].map(E.WU_KM), [2, 2, 2.5, 2.5, 3, 3]);
+    for (const [inp, wu] of [[C, 2], [Ep, 3]])
+      for (const w of E.generate(inp, types()).weeks)
+        for (const s of hardOf(w)) if (s.watch.wu) assert.deepEqual([s.watch.wu, s.watch.cd], [['d', wu], ['d', wu]], `week ${w.n} ${s.typeId}`);
+  });
+
+  test('profile E (80 km/wk): bigger sessions than the audit found, each under its share of the week', () => {
+    const inp = Ep, P = E.paces(inp), W = E.generate(inp, types()).weeks;
+    const tempoMin = Math.max(...W.flatMap((w) => hardOf(w).filter((s) => s.typeId === 'tempo')
+      .map((s) => s.watch.blocks.reduce((a, b) => a + b.n * b.steps.filter((x) => x.pace === 'tempo').reduce((k, x) => k + (x.g[0] === 't' ? x.g[1] : x.g[1] * P.sec.tempo), 0), 0) / 60)));
+    assert.ok(tempoMin > 30, `longest tempo ${tempoMin} min (was capped at 30)`);
+    const hills = W.flatMap((w) => hardOf(w).filter((s) => s.typeId === 'hills'));
+    assert.ok(hills.length && hills.every((s) => s.km >= 10), `hills ${hills.map((s) => s.km)} km (were 7.5-9)`);
+    for (const w of W) for (const s of hardOf(w)) {
+      const cap = { tempo: 12, intervals: 8, racepace: 18 }[s.typeId];
+      if (cap) assert.ok(E.hardPaceKm(s, P) <= cap + 0.01, `week ${w.n} ${s.typeId}: ${E.hardPaceKm(s, P)} km`);
+    }
+  });
+
+  test('a runner at 45 km/wk or less keeps the session sizes from before; quick workouts (no volume) too', () => {
+    const P = E.paces({ ...base, dist: 'hm' });
+    for (const id of ['tempo', 'intervals', 'hills', 'racepace'])
+      for (const p of [0.2, 0.5, 1]) {
+        const ctx = { p, D: 21.0975, c: 'hm', taper: false, P, phase: 'build' };
+        const a = E.workFor({ id }, ctx), b = E.workFor({ id }, { ...ctx, vol: 40 });
+        assert.equal(a.wucd, 4);
+        assert.deepEqual([b.text, b.km, b.wucd], [a.text, a.km, a.wucd], `${id} at p ${p}`);
+      }
+  });
+
+  test('medium-long run mid-week at 6+ runs: ~75% of the long run, at most 20% of the week, two days or more from it', () => {
+    const W = E.generate(Ep, types()).weeks;
+    for (const w of W) {
+      const ml = w.sessions.filter((s) => s.name === 'medLong');
+      if (w.phase === 'taper') { assert.equal(ml.length, 0, `week ${w.n}`); continue; }
+      assert.equal(ml.length, 1, `week ${w.n}`);
+      const [m] = ml, long = longOfW(w);
+      assert.equal(m.kind, 'easy');
+      assert.ok(m.km >= 12 && m.km <= 0.75 * long.km + 0.25 && m.km <= 0.2 * km(w) + 0.5, `week ${w.n}: ${m.km} km, long ${long.km}, week ${km(w)}`);
+      assert.ok(E.cyc(m.day, long.day) >= 2, `week ${w.n}: day ${m.day}`);
+      assert.match(m.desc, /w_medLong$/);
+    }
+    for (const inp of [C, D]) assert.ok(!E.generate(inp, types()).weeks.some((w) => w.sessions.some((s) => s.name === 'medLong')), 'none below 6 runs');
+  });
+
+  test('marathon-pace long runs from build at 6+ runs (profile E), only in peak at 4 runs (profile D, regular)', () => {
+    for (const [inp, from] of [[Ep, 'build'], [D, 'peak'], [{ ...D, level: 'experienced' }, 'build']]) {
+      const W = E.generate(inp, types()).weeks;
+      for (const w of W.filter(full)) {
+        const long = longOfW(w), f = fastOf(long);
+        const want = w.phase === 'peak' || from === 'build';
+        assert.equal(!!f, want, `${inp.level || 'regular'} ${inp.runs} runs, week ${w.n} (${w.phase})`);
+        if (f) assert.ok(f.pace === 'race' && f.g[1] <= long.km / 2, `week ${w.n}: ${f.g[1]} of ${long.km} km`);
+      }
+      for (const w of W.filter((x) => x.cutback || x.phase === 'base')) if (longOfW(w)) assert.equal(fastOf(longOfW(w)), null, `week ${w.n}`);
+    }
+    const peakFast = (inp) => Math.max(...E.generate(inp, types()).weeks.filter((w) => w.phase === 'peak' && !w.cutback).map((w) => fastOf(longOfW(w)).g[1]));
+    assert.ok(peakFast(Ep) > peakFast({ ...Ep, runs: 5, days: E.DEFAULT_DAYS[5] }), 'longer marathon-pace finish at 6 runs');
+  });
+
+  test('experienced: the long run is a third quality run (5K / 10K: finish at tempo in build and peak)', () => {
+    const reg = E.generate(B, types()).weeks, exp = E.generate({ ...B, level: 'experienced' }, types()).weeks;
+    assert.ok(!reg.some((w) => w.phase === 'build' && longOfW(w) && fastOf(longOfW(w))), 'regular: none in build');
+    const q = exp.filter((w) => full(w) && longOfW(w));
+    assert.ok(q.length && q.every((w) => fastOf(longOfW(w)).pace === 'tempo'), 'experienced: every full build and peak week');
+    assert.ok(E.qualityLong('5k', 3, 'experienced') && E.qualityLong('m', 6, 'new') && !E.qualityLong('m', 5, 'regular'));
+  });
+
+  test('hard-pace km: work steps only, time steps through their pace, long runs and warm-ups left out', () => {
+    const P = E.paces({ ...base, dist: '10k', recDist: '10', recTime: '46:00' });
+    const sess = (kind, watch) => ({ kind, km: 10, watch });
+    assert.equal(E.hardPaceKm(sess('hard', { wu: ['d', 2], cd: ['d', 2], blocks: [{ n: 5, steps: [{ p: 'work', g: ['d', 1], pace: 'interval' }, { p: 'recovery', g: ['t', 120], pace: null }] }] }), P), 5);
+    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['t', 20 * 60], pace: 'tempo' }] }] }), P), (20 * 60) / P.sec.tempo);
+    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 6, steps: [{ p: 'work', g: ['t', 75], pace: null }] }] }), P), (6 * 75) / P.sec.interval);
+    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 6], pace: 'easy' }, { p: 'work', g: ['d', 3], pace: 'tempo' }] }] }), P), 3);
+    assert.equal(E.hardPaceKm(sess('long', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 20], pace: 'easy' }, { p: 'work', g: ['d', 10], pace: 'race' }] }] }), P), 0);
+    assert.equal(E.hardPaceKm(sess('hard', null), P), 0);
+  });
+
+  test('week check: more than ~25% of the week at hard pace, also after edits; not on race week or below 3 runs', () => {
+    const plan = E.generate(C, types()), W = plan.weeks;
+    const w = structuredClone(W.find((x) => x.phase === 'build' && hardOf(x).length === 2));
+    assert.deepEqual(E.weekChecks(w, C, null).map((c) => c.k), []);
+    for (const s of hardOf(w)) s.watch.blocks = [{ n: 1, steps: [{ p: 'work', g: ['d', 7], pace: 'tempo' }] }];
+    const ch = E.weekChecks(w, C, null).find((c) => c.k === 'hardShare');
+    assert.ok(ch, 'fires on 14 km of tempo');
+    assert.equal(ch.txt.split(' ')[0], 'wk_hardShare');
+    const edited = { ...plan, weeks: W.map((x) => (x.n === w.n ? w : x)) };
+    assert.ok(E.warnings(C, types(), edited, true).some((x) => x.startsWith('wa_wkHardShare')));
+    const race = structuredClone(W[W.length - 1]);
+    for (const s of hardOf(race)) s.watch.blocks = [{ n: 1, steps: [{ p: 'work', g: ['d', 15], pace: 'tempo' }] }];
+    assert.ok(!E.weekChecks(race, C, null).some((c) => c.k === 'hardShare'), 'race week');
+    const two = { ...w, sessions: [longOfW(w), hardOf(w)[0]] };
+    assert.ok(!E.weekChecks(two, { ...C, runs: 2 }, null).some((c) => c.k === 'hardShare'), '2 runs');
+  });
+
+  test('generated plans never trip the hard-pace check, unless the volume is below the low-volume warning', () => {
+    let weeks = 0;
+    const all = types(['tempo', 'intervals', 'hills', 'fartlek', 'progression', 'racepace', 'strides', 'recovery']);
+    for (const dist of ['5k', '10k', 'hm', 'm']) for (const runs of [2, 3, 4, 5, 6, 7]) for (const curVol of [15, 25, 40, 60, 90, 130])
+      for (const level of ['new', 'regular', 'experienced']) for (const [ty, rt] of [[types(), ''], [all, '1:25:00']]) {
+        const inp = { ...base, dist, runs, days: E.DEFAULT_DAYS[runs], longDay: 6, curVol, curLong: '', weeks: 12, level, recDist: rt ? '21.0975' : '0', recTime: rt };
+        const plan = E.generate(inp, ty);
+        if (E.warnings(inp, ty, plan, false).some((x) => x.startsWith('wa_lowVol'))) continue;
+        plan.weeks.forEach((w, i) => {
+          weeks++;
+          assert.ok(!E.weekChecks(w, inp, plan.weeks[i - 1]).some((c) => c.k === 'hardShare'), `${dist} ${runs} runs ${curVol} km ${level} ${rt}: week ${w.n}`);
+        });
+      }
+    assert.ok(weeks > 8000, `${weeks} weeks checked`);
   });
 });

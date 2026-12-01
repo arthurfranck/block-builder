@@ -40,6 +40,7 @@
     CUT_EVERY: () => CUT_EVERY,
     DEFAULT_DAYS: () => DEFAULT_DAYS,
     DISTS: () => DISTS,
+    HARD_SHARE: () => HARD_SHARE,
     LEVELS: () => LEVELS,
     LONG_MAX_MIN: () => LONG_MAX_MIN,
     LONG_SHARE: () => LONG_SHARE,
@@ -51,6 +52,7 @@
     TYPE_DEFS: () => TYPE_DEFS,
     VOL_SUGGEST: () => VOL_SUGGEST,
     WEEK_PHASES: () => WEEK_PHASES,
+    WU_KM: () => WU_KM,
     addDays: () => addDays,
     badRaceTime: () => badRaceTime,
     badTimeMsg: () => badTimeMsg,
@@ -61,12 +63,14 @@
     distLabel: () => distLabel,
     dow: () => dow,
     durSec: () => durSec,
+    editCtx: () => editCtx,
     effectiveDays: () => effectiveDays,
     fill: () => fill,
     fmtDur: () => fmtDur,
     fmtPace: () => fmtPace,
     genInputs: () => genInputs,
     generate: () => generate,
+    hardPaceKm: () => hardPaceKm,
     iso: () => iso,
     kmIn: () => kmIn,
     levelOf: () => levelOf,
@@ -79,6 +83,7 @@
     paces: () => paces,
     parseISO: () => parseISO,
     pickHardDays: () => pickHardDays,
+    qualityLong: () => qualityLong,
     r05: () => r05,
     raceDesc: () => raceDesc,
     raceTimeMin: () => raceTimeMin,
@@ -216,6 +221,13 @@
     return LEVELS.includes(inp && inp.level) ? inp.level : "regular";
   }
   var CUT_EVERY = (lv) => lv === "new" ? 3 : 4;
+  var WU_KM = (vol) => vol >= 70 ? 3 : vol >= 50 ? 2.5 : 2;
+  var VOL_F = (vol) => vol > 0 ? clamp(vol / 45, 1, 1.5) : 1;
+  var HARD_SHARE = 0.25;
+  var HARD_GEN = 0.22;
+  var qualityLong = (c, runs, lv) => lv === "experienced" || c === "m" && runs >= 6;
+  var ML_RUNS = 6;
+  var ML_MIN = 12;
   var recWeeksOf = (inp) => inp && inp.goal !== "fitness" ? clamp(Math.round(+inp.recWeeks || 0), 0, 2) : 0;
   function distKm(inp) {
     const d = DISTS.find((x) => x.k === inp.dist);
@@ -346,18 +358,22 @@
   }
   function workFor(ty, ctx) {
     const { p, c, taper, P } = ctx;
-    const tf = (taper ? 0.65 : 1) * (ctx.scale || 1);
+    const vol = +ctx.vol || 0, vf = VOL_F(vol), sc = ctx.scale || 1;
+    const tf = (taper ? 0.65 : 1) * sc;
     const S2 = P.sec;
+    const wucd = 2 * (vol ? WU_KM(vol) : 2);
+    const capKm = (share, lo, hi) => vol ? Math.min(hi, Math.max(lo, share * vol)) : Infinity;
     switch (ty.id) {
       case "tempo": {
-        let mins = Math.round((15 + 15 * p) * tf);
+        let mins = Math.round((15 + 15 * p) * tf * vf);
         if (c === "5k") mins = Math.min(mins, 24);
+        mins = Math.max(1, Math.min(mins, Math.floor(capKm(0.1, 6, 12) * S2.tempo / 60)));
         if (p < 0.35 && !taper) {
-          const n = Math.max(2, Math.round(mins / 8));
+          const n = Math.max(sc < 1 ? 1 : 2, Math.round(mins / 8));
           return {
             text: t("w_tempoCruise", { n }),
             km: n * 8 * 60 / S2.tempo + n * 0.25,
-            wucd: 4,
+            wucd,
             main: [
               {
                 n,
@@ -372,7 +388,7 @@
         return {
           text: t("w_tempoCont", { mins }),
           km: mins * 60 / S2.tempo,
-          wucd: 4,
+          wucd,
           main: [{ n: 1, steps: [{ p: "work", g: ["t", mins * 60], pace: "tempo" }] }]
         };
       }
@@ -383,15 +399,20 @@
           hm: [1e3, 1200, 1600],
           m: [1e3, 1600, 2e3]
         }[c];
-        const rep = sets[p < 0.34 ? 0 : p < 0.67 ? 1 : 2];
-        const tot = (c === "5k" || c === "10k" ? 3 + 2.5 * p : 4 + 3 * p) * tf;
-        const n = clamp(Math.round(tot * 1e3 / rep), 3, 12);
+        const tot = Math.min(
+          (c === "5k" || c === "10k" ? 3 + 2.5 * p : 4 + 3 * p) * tf * vf,
+          capKm(0.1, 7, c === "m" ? 8 : 10)
+        );
+        let ri = p < 0.34 ? 0 : p < 0.67 ? 1 : 2;
+        while (vol && ri > 0 && tot * 1e3 < 3 * sets[ri]) ri--;
+        const rep = sets[ri];
+        const n = clamp(Math.round(tot * 1e3 / rep), sc < 1 ? 2 : 3, 12);
         const rec = t(rep <= 800 ? "jog90" : rep <= 1200 ? "jog120" : "jog180");
         const recS = rep <= 800 ? 90 : rep <= 1200 ? 120 : 180;
         return {
           text: t("w_int", { n, rep, rec }),
           km: n * rep / 1e3 + n * 0.3,
-          wucd: 4,
+          wucd,
           main: [
             {
               n,
@@ -404,11 +425,11 @@
         };
       }
       case "hills": {
-        const n = Math.round((6 + 4 * p) * tf);
+        const n = Math.max(sc < 1 ? 3 : 4, Math.min(12, Math.round((6 + 4 * p) * tf * vf)));
         return {
           text: t("w_hills", { n }),
           km: n * 0.55,
-          wucd: 4,
+          wucd,
           main: [
             {
               n,
@@ -422,11 +443,11 @@
       }
       case "fartlek": {
         if (p < 0.5) {
-          const n2 = Math.round((8 + 4 * p * 2) * tf);
+          const n2 = Math.min(16, Math.round((8 + 4 * p * 2) * tf * vf));
           return {
             text: t("w_fart1", { n: n2 }),
             km: n2 * 2 * 60 / S2.easy * 1.15,
-            wucd: 4,
+            wucd,
             main: [
               {
                 n: n2,
@@ -438,11 +459,11 @@
             ]
           };
         }
-        const n = Math.round(6 * tf);
+        const n = Math.min(10, Math.round(6 * tf * vf));
         return {
           text: t("w_fart2", { n }),
           km: n * 3 * 60 / S2.easy * 1.2,
-          wucd: 4,
+          wucd,
           main: [
             {
               n,
@@ -455,25 +476,29 @@
         };
       }
       case "progression": {
-        const x = Math.round(2 + 3 * p);
+        const x = Math.max(1, Math.round((2 + 3 * p) * Math.min(vf, 1.3) * sc));
         return { text: t("w_prog", { x }), km: null, wucd: 0, fast: x, fastPace: "tempo" };
       }
       case "racepace": {
         if (c === "m") {
-          const k = Math.max(5, Math.round((8 + 8 * p) * (taper ? 0.5 : 1) * (ctx.scale || 1)));
+          const k = Math.max(
+            sc < 1 ? 3 : 5,
+            Math.round(Math.min((8 + 8 * p) * (taper ? 0.5 : 1) * sc * vf, capKm(0.2, 8, 18)))
+          );
           return {
             text: t("w_rpM", { k }),
             km: k,
-            wucd: 4,
+            wucd,
             main: [{ n: 1, steps: [{ p: "work", g: ["d", k], pace: "mp" }] }]
           };
         }
         const blk = { "5k": [1, 3, 2, t("jog90")], "10k": [2, 2, 2, t("jog120")], hm: [3, 2, 1, t("jog120")] }[c];
-        const n = Math.max(2, Math.round((blk[1] + blk[2] * p) * tf));
+        const hi = Math.floor(capKm(0.12, blk[0] * (blk[1] + blk[2]), { "5k": 6, "10k": 10, hm: 12 }[c]) / blk[0]);
+        const n = Math.max(sc < 1 ? 1 : 2, Math.min(hi, Math.round((blk[1] + blk[2] * p) * tf * vf)));
         return {
           text: t("w_rp", { n, b: blk[0], rec: blk[3] }),
           km: n * blk[0] + n * 0.3,
-          wucd: 4,
+          wucd,
           main: [
             {
               n,
@@ -490,15 +515,38 @@
         return { text: t("w_strides", { n }), km: 0, wucd: 0, strides: n };
       }
       case "long": {
-        if (ctx.phase === "peak" && (c === "hm" || c === "m") && !ctx.cut) {
-          const x = c === "hm" ? Math.round(3 + 2 * p) : Math.round(6 + 4 * p);
-          return { text: t("w_longFast", { x }), fast: x, fastPace: "race" };
+        const halfOf = (x) => ctx.longKm > 0 ? Math.max(1, Math.min(x, Math.floor(ctx.longKm / 2))) : x;
+        const ql = qualityLong(c, ctx.runs, ctx.lv);
+        const fastPh = !ctx.cut && (ctx.phase === "peak" || ql && ctx.phase === "build");
+        if (fastPh && (c === "hm" || c === "m")) {
+          const x = ctx.phase === "build" ? Math.round(c === "hm" ? 2 + 2 * p : 4 + 6 * p) : ql ? Math.round(c === "hm" ? 3 + 3 * p : 8 + 6 * p) : Math.round(c === "hm" ? 3 + 2 * p : 6 + 4 * p);
+          const xx = halfOf(x);
+          return { text: t("w_longFast", { x: xx }), fast: xx, fastPace: "race" };
+        }
+        if (fastPh && ql) {
+          const x = halfOf(Math.round(2 + 2 * p));
+          return { text: t("w_longTempo", { x }), fast: x, fastPace: "tempo" };
         }
         if (c === "m" || c === "hm") return { text: t("w_longFuel") };
         return { text: ctx.phase === "peak" ? t("w_longPick") : "" };
       }
     }
     return { text: "", km: null, wucd: 0 };
+  }
+  function editCtx(inp, wk, km) {
+    const D = distKm(inp);
+    return {
+      p: 0.5,
+      D,
+      c: cat(D),
+      taper: wk.phase === "taper",
+      P: paces(inp),
+      phase: wk.phase,
+      vol: Math.max(+wk.target || 0, +inp.curVol || 0),
+      runs: +inp.runs,
+      lv: levelOf(inp),
+      longKm: km
+    };
   }
   function fill(tpl, tok) {
     return String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => tok[k] !== void 0 ? tok[k] : m).replace(/\s+/g, " ").replace(/\s+([.,])/g, "$1").replace(/,\s*,/g, ",").trim();
@@ -601,7 +649,18 @@
       if (lv === "experienced" && hardDays.length > 1 && hardDays.some((d, j) => cyc(d, longD) <= 1 || hardDays.some((e, m) => m > j && cyc(d, e) <= 1)))
         hardDays = pickHardDays(others, 1, longD, raceWeek);
       const target = vols[i];
-      const ctxBase = { p: phase === "taper" ? 0.5 : p, D, c, taper: phase === "taper", P, phase, cut: isCut };
+      const ctxBase = {
+        p: phase === "taper" ? 0.5 : p,
+        D,
+        c,
+        taper: phase === "taper",
+        P,
+        phase,
+        cut: isCut,
+        vol: Math.max(target, V0),
+        runs,
+        lv
+      };
       const sessions = [];
       let longKm, mkLong = null;
       if (raceWeek) {
@@ -632,18 +691,20 @@
         if (LONG_MAX_MIN[c]) longKm = Math.min(longKm, kmIn(LONG_MAX_MIN[c] * 60, P.sec.easy));
         longKm = r05(Math.max(longKm, 4));
         const lt = longT.on ? longT : easyT;
-        const w = longT.on ? workFor(longT, ctxBase) : { text: "" };
-        mkLong = (km) => ({
-          id: uid(),
-          day: longD,
-          typeId: lt.id,
-          name: lt.name,
-          kind: lt.kind,
-          km,
-          desc: fill(lt.tpl, { ...P.txt, km, work: fill(w.text, P.txt) }),
-          note: "",
-          watch: watchPlan(lt.kind, km, w)
-        });
+        mkLong = (km) => {
+          const w = longT.on ? workFor(longT, { ...ctxBase, longKm: km }) : { text: "" };
+          return {
+            id: uid(),
+            day: longD,
+            typeId: lt.id,
+            name: lt.name,
+            kind: lt.kind,
+            km,
+            desc: fill(lt.tpl, { ...P.txt, km, work: fill(w.text, P.txt) }),
+            note: "",
+            watch: watchPlan(lt.kind, km, w)
+          };
+        };
         sessions.push(mkLong(longKm));
       }
       const elig = hardTypes.filter((t3) => t3.phases.includes(phase));
@@ -701,6 +762,12 @@
         hs = build(hScale);
         hardKm = hs.reduce((a, x) => a + x.km, 0);
       }
+      const hpKm = (a) => a.reduce((k2, x) => k2 + hardPaceKm(x, P), 0);
+      for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * target && sc >= 0.249; sc -= 0.05) {
+        hScale = sc;
+        hs = build(sc);
+        hardKm = hs.reduce((a, x) => a + x.km, 0);
+      }
       const easyDays = others.filter((d) => !hardDays.includes(d));
       const roles = easyDays.map((d) => ({ d, t: easyT }));
       const afterLong = (longD + 1) % 7;
@@ -708,19 +775,28 @@
         const r = roles.find((x) => x.d === afterLong) || (roles.length > 1 ? roles.find((x) => cyc(x.d, longD) === 1) : null);
         if (r) r.t = recT;
       }
+      let ml = null, mlKm = 0;
+      if (runs >= ML_RUNS && !raceWeek && phase !== "taper" && longKm) {
+        const score = (x) => 2 * cyc(x.d, longD) - (hardDays.some((h) => cyc(h, x.d) <= 1) ? 3 : 0);
+        for (const x of roles) if (x.t === easyT && cyc(x.d, longD) >= 2 && (!ml || score(x) > score(ml))) ml = x;
+        const rest = roles.filter((x) => x !== ml).reduce((a, x) => a + (x.t.kind === "recovery" ? 3 : 4), 0);
+        mlKm = r05(Math.min(0.75 * longKm, 0.2 * target, longKm - 2, target - longKm - hardKm - rest));
+        if (mlKm < ML_MIN) ml = null;
+      }
       if (stridesT) {
-        const s = (raceWeek ? roles.find((x) => x.d === (longD + 6) % 7) : null) || roles.find((x) => x.t === easyT && x.d !== afterLong) || roles.find((x) => x.t === easyT);
+        const s = (raceWeek ? roles.find((x) => x.d === (longD + 6) % 7) : null) || roles.find((x) => x.t === easyT && x.d !== afterLong && x !== ml) || roles.find((x) => x.t === easyT && x !== ml);
         if (s) s.t = stridesT;
       }
       const wt = (x) => x.t.kind === "recovery" ? 0.7 : 1;
-      const sumW = roles.reduce((a, x) => a + wt(x), 0) || 1;
-      const rem = Math.max(0, target - (longKm || 0) - hardKm);
+      const sumW = roles.reduce((a, x) => a + (x === ml ? 0 : wt(x)), 0) || 1;
+      const rem = Math.max(0, target - (longKm || 0) - hardKm - mlKm);
       const minKm = (x) => lv === "new" ? x.t.kind === "recovery" ? 2.5 : 3 : x.t.kind === "recovery" ? 3 : 4;
       const easyKm = roles.map((x) => {
         let km;
         if (raceWeek) {
           km = x.d === (longD + 6) % 7 ? c === "m" ? 5 : 4 : clamp(Math.round(peakV * 0.09), 4, 8);
-        } else km = Math.max(minKm(x), rem * wt(x) / sumW);
+        } else if (x === ml) km = mlKm;
+        else km = Math.max(minKm(x), rem * wt(x) / sumW);
         if (!raceWeek && x.t.kind !== "recovery") km = Math.min(km, Math.max(longKm - 1, 6));
         return r05(km);
       });
@@ -729,9 +805,11 @@
         const total = () => (longKm || 0) + hardKm + easyKm.reduce((a, b) => a + b, 0);
         while (total() > cap3) {
           let j = -1;
-          easyKm.forEach((k2, i2) => {
-            if (k2 - 0.5 >= minKm(roles[i2]) && (j < 0 || k2 > easyKm[j])) j = i2;
-          });
+          for (const pass of [false, true])
+            if (j < 0)
+              easyKm.forEach((k2, i2) => {
+                if (roles[i2] === ml === pass && k2 - 0.5 >= minKm(roles[i2]) && (j < 0 || k2 > easyKm[j])) j = i2;
+              });
           if (j < 0) break;
           easyKm[j] -= 0.5;
         }
@@ -740,6 +818,7 @@
           if (k2 < hardKm) {
             hs = h2;
             hardKm = k2;
+            hScale = sc;
           }
         }
         if (total() > cap3 && mkLong) {
@@ -750,18 +829,25 @@
           }
         }
       }
+      const built = () => (longKm || 0) + hardKm + easyKm.reduce((a, b) => a + b, 0);
+      for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * built() && sc >= 0.249; sc -= 0.05) {
+        hs = build(sc);
+        hardKm = hs.reduce((a, x) => a + x.km, 0);
+      }
       sessions.push(...hs);
       roles.forEach((x, i2) => {
         const km = easyKm[i2];
         const w = workFor(x.t, ctxBase);
+        const isMl = x === ml && km >= ML_MIN;
+        const desc = fill(x.t.tpl, { ...P.txt, km, work: fill(w.text || "", P.txt) });
         sessions.push({
           id: uid(),
           day: x.d,
           typeId: x.t.id,
-          name: x.t.name,
+          name: isMl ? t("medLong") : x.t.name,
           kind: x.t.kind,
           km,
-          desc: fill(x.t.tpl, { ...P.txt, km, work: fill(w.text || "", P.txt) }),
+          desc: isMl ? desc + " " + t("w_medLong") : desc,
           note: "",
           watch: watchPlan(x.t.kind, km, w)
         });
@@ -965,6 +1051,18 @@
     const L = days.includes(+inp.longDay) ? +inp.longDay : days[days.length - 1];
     return !days.some((d) => d !== L && cyc(d, L) >= 2);
   }
+  var HARD_PACES = ["tempo", "interval", "rep", "race", "mp"];
+  function hardPaceKm(s, P) {
+    if (!s || s.kind !== "hard" || !s.watch || !Array.isArray(s.watch.blocks)) return 0;
+    let k = 0;
+    for (const b of s.watch.blocks)
+      for (const x of b && b.steps || []) {
+        if (!x || x.p !== "work" || !Array.isArray(x.g) || x.pace && !HARD_PACES.includes(x.pace)) continue;
+        const v = +x.g[1] || 0, sec = P.sec[x.pace || "interval"];
+        k += (+b.n || 1) * (x.g[0] === "t" ? kmIn(v, sec) : v);
+      }
+    return k;
+  }
   function weekChecks(w, inp, prev) {
     const out = [], ss = w.sessions.filter((s) => s.kind !== "race");
     const nHard = ss.filter((s) => s.kind === "hard").length, m = maxHardRuns(inp);
@@ -987,6 +1085,9 @@
     );
     if (pairs.length) out.push({ k: "b2b", txt: t("wk_b2b", { pairs: pairs.join(", ") }) });
     if (+inp.runs < 7 && new Set(w.sessions.map((s) => s.day)).size >= 7) out.push({ k: "noRest", txt: t("wk_noRest") });
+    const P = paces(inp), tot = ss.reduce((a, s) => a + (+s.km || 0), 0), hk = ss.reduce((a, s) => a + hardPaceKm(s, P), 0);
+    if (ss.length === w.sessions.length && ss.length >= 3 && tot > 0 && hk > HARD_SHARE * tot + 0.05)
+      out.push({ k: "hardShare", txt: t("wk_hardShare", { km: +hk.toFixed(1), pct: Math.round(100 * hk / tot) }) });
     return out;
   }
   function weekCheckSummary(plan, inp) {
@@ -1000,6 +1101,7 @@
       out.push(t(levelOf(inp) === "new" ? "wa_wkTooHardNew" : "wa_wkTooHard", { w: wl(by.tooHard), r: inp.runs }));
     if (by.b2b) out.push(t("wa_wkB2B", { w: wl(by.b2b) }));
     if (by.noRest) out.push(t("wa_wkNoRest", { w: wl(by.noRest) }));
+    if (by.hardShare) out.push(t("wa_wkHardShare", { w: wl(by.hardShare) }));
     return out;
   }
   function setLocale(o) {
@@ -1043,6 +1145,7 @@
     cat: cat2,
     paces: paces2,
     workFor: workFor2,
+    editCtx: editCtx2,
     fill: fill2,
     watchPlan: watchPlan2,
     generate: generate2,
@@ -1213,6 +1316,9 @@
       w_longFast: "Run the last {x} km at {race}.",
       w_longFuel: "Practise race-day fuelling and drinking.",
       w_longPick: "Pick up to {tempo} for the final 10 minutes.",
+      w_longTempo: "Run the last {x} km at {tempo}.",
+      medLong: "Medium-long run",
+      w_medLong: "Mid-week medium-long run: builds endurance between long runs.",
       raceDay: "Race day",
       raceDescV: "{lbl} race. Your recent result points to about {time} ({pace}). Start the first km 5 to 10 s/km slower than that, settle, then race the second half.",
       raceDescE: "{lbl} race. Start controlled for the first km, settle into goal effort, then race the final quarter.",
@@ -1240,6 +1346,8 @@
       wk_b2b: "{pairs} back to back. Keep an easy day or a rest day between hard runs and the long run.",
       wk_pair: "{a} ({da}) and {b} ({db})",
       wk_noRest: "Runs on all 7 days this week: keep at least one rest day.",
+      wa_wkHardShare: "{w}: more than a quarter of the running at hard pace. Details on the week.",
+      wk_hardShare: "{km} km at hard pace, {pct}% of the week. Keep it to about a quarter: shorten a hard run or make one easy.",
       wa_row: "{days} are {n} days in a row. Keep the middle one easy, or spread your running days.",
       wa_noGap: "Every other running day is next to the long run ({long}), so the hard run lands next to it. Add a running day further from it, or move the long run.",
       wa_noRest7: "7 runs a week leaves no rest day. Make one of them a short recovery run, or run 6 days.",
@@ -1685,6 +1793,9 @@
       w_longFast: "Courez les {x} derniers km \xE0 {race}.",
       w_longFuel: "Testez votre ravitaillement du jour J.",
       w_longPick: "Acc\xE9l\xE9rez \xE0 {tempo} sur les 10 derni\xE8res minutes.",
+      w_longTempo: "Courez les {x} derniers km \xE0 {tempo}.",
+      medLong: "Sortie moyenne-longue",
+      w_medLong: "Sortie moyenne-longue en milieu de semaine : de l'endurance entre deux sorties longues.",
       raceDay: "Jour de course",
       raceDescV: "Course : {lbl}. Votre r\xE9sultat r\xE9cent annonce environ {time} ({pace}). Partez 5 \xE0 10 s/km plus lentement sur le premier km, calez-vous, puis faites la course en seconde moiti\xE9.",
       raceDescE: "Course : {lbl}. Partez sur la retenue le premier km, calez-vous \xE0 l'allure objectif, puis donnez tout sur le dernier quart.",
@@ -1712,6 +1823,8 @@
       wk_b2b: "{pairs} s'encha\xEEnent. Gardez un jour facile ou de repos entre les s\xE9ances difficiles et la sortie longue.",
       wk_pair: "{a} ({da}) et {b} ({db})",
       wk_noRest: "Des sorties les 7 jours de la semaine : gardez au moins un jour de repos.",
+      wa_wkHardShare: "{w} : plus d'un quart des kilom\xE8tres \xE0 allure soutenue. D\xE9tails sur la semaine.",
+      wk_hardShare: "{km} km \xE0 allure soutenue, {pct} % de la semaine. Restez autour d'un quart : raccourcissez une s\xE9ance difficile ou rendez-en une facile.",
       wa_row: "{days} : {n} jours d'affil\xE9e. Gardez celui du milieu facile, ou espacez vos jours de course.",
       wa_noGap: "Tous vos autres jours de course touchent la sortie longue ({long}) : la s\xE9ance difficile tombera juste \xE0 c\xF4t\xE9. Ajoutez un jour plus \xE9loign\xE9, ou d\xE9placez la sortie longue.",
       wa_noRest7: "7 sorties par semaine ne laissent aucun jour de repos. Faites de l'une d'elles une courte sortie de r\xE9cup\xE9ration, ou courez 6 jours.",
@@ -2334,14 +2447,7 @@
           if (ty) {
             const P = paces2(S.inputs);
             const km = +m.querySelector("#eKm").value || s.km;
-            const wk = workFor2(ty, {
-              p: 0.5,
-              D: distKm2(S.inputs),
-              c: cat2(distKm2(S.inputs)),
-              taper: w.phase === "taper",
-              P,
-              phase: w.phase
-            });
+            const wk = workFor2(ty, editCtx2(S.inputs, w, km));
             m.querySelector("#eDesc").value = fill2(ty.tpl, { ...P.txt, km, work: fill2(wk.text || "", P.txt) });
           }
         };
@@ -2357,13 +2463,7 @@
           const ty = S.types.find((x) => x.id === tid);
           const newKm = Math.max(0, +m.querySelector("#eKm").value || 0);
           if (tid !== s.typeId) {
-            const P = paces2(S.inputs);
-            const D = distKm2(S.inputs);
-            s.watch = ty ? watchPlan2(
-              ty.kind,
-              newKm,
-              workFor2(ty, { p: 0.5, D, c: cat2(D), taper: w.phase === "taper", P, phase: w.phase })
-            ) : watchPlan2("race", newKm);
+            s.watch = ty ? watchPlan2(ty.kind, newKm, workFor2(ty, editCtx2(S.inputs, w, newKm))) : watchPlan2("race", newKm);
           } else if (newKm !== s.km) {
             s.watch = rescaleWatch(s.watch || watchPlan2(s.kind, s.km), newKm - s.km);
           }
@@ -5497,7 +5597,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
   }
 
   // src/app.js
-  var VERSION = "1.14.3";
+  var VERSION = "1.15.0";
   $("#appVersion").textContent = "Block Builder v" + VERSION;
   BBEngine.setLocale({ t: t2, days: () => DAYS, fmtDate: fmtDate2 });
   initSetup();

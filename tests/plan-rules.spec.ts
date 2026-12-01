@@ -90,7 +90,8 @@ test.describe('weeks the 10% cap cannot hold', () => {
   });
 
   test('when every run is already at its shortest, the jump is flagged with the fix', async ({ app }) => {
-    await app.configure({ dist: '5k', runs: 5, weeks: 4, curVol: 10, curLong: 6 });
+    // BB-48: at 10 km/wk the hard-pace limit now trims week 2 under +10%; 15 km/wk still can't hold it
+    await app.configure({ dist: '5k', runs: 5, weeks: 4, curVol: 15, curLong: 6 });
     await expect(app.warnings().filter({ hasText: 'more than 10% bigger' })).toContainText(['Week 2 is more than 10% bigger than the last full week before. Every run is already at its shortest: fewer runs per week would keep the build gentler.']);
   });
 
