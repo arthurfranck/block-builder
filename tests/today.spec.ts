@@ -36,7 +36,7 @@ test('before the plan starts, the Today card names the start date and the first 
 
 test('the Today card sits above the load profile', async ({ app, page }) => {
   await app.showPlan();
-  const order = await page.locator('#plan > .today, #plan > .profile').evaluateAll((els) => els.map((e) => e.className));
+  const order = await page.locator('#plan > .today, #plan > .profile').evaluateAll((els) => els.map((e) => (e.matches('.today') ? 'today' : 'profile')));
   expect(order).toEqual(['today', 'profile']);
 });
 

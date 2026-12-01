@@ -1,8 +1,8 @@
 // Fetch the page's web fonts from Google Fonts once, into fonts/, so the page never asks Google (BB-89, ADR 0011).
 // Downloads the woff2 files Google serves for QUERY (only the SUBSETS below), each family's OFL licence,
-// and rewrites the @font-face rules in index.html between the fonts:start and fonts:end markers.
-// Rerun it to change weights or update the fonts: node scripts/fetch-fonts.mjs [page] [fontsDir]
-// (paths relative to the current folder; by default index.html and fonts/ at the repo root)
+// and rewrites the @font-face rules in styles.css (BB-82) between the fonts:start and fonts:end markers.
+// Rerun it to change weights or update the fonts: node scripts/fetch-fonts.mjs [stylesheet] [fontsDir]
+// (paths relative to the current folder; by default styles.css and fonts/ at the repo root)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, relative, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +15,7 @@ const START = '/* fonts:start */';
 const END = '/* fonts:end */';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const page = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'index.html');
+const page = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'styles.css');
 const dir = process.argv[3] ? resolve(process.argv[3]) : join(ROOT, 'fonts');
 
 async function get(url, as = 'text') {
@@ -79,7 +79,7 @@ export function fontFaceCss(groups, href) {
 async function main() {
   const groups = groupFaces(parseCss(await get(`https://fonts.googleapis.com/css2?${QUERY}`)), SUBSETS);
   if (!groups.length) throw new Error('Google returned no font faces for ' + SUBSETS.join(', '));
-  // Check the page first, so a failed run never leaves fonts/ and index.html out of step.
+  // Check the page first, so a failed run never leaves fonts/ and the stylesheet out of step.
   const html = await readFile(page, 'utf8');
   const a = html.indexOf(START);
   const b = html.indexOf(END);

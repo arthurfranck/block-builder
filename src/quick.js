@@ -383,7 +383,7 @@ function qwRender(m, focusKey) {
       id,
       Q.type === id,
       html`<span class="kind-dot" style="background:${effColor(effort(id, def[1]))}" aria-hidden="true"></span>${esc(qwTypeName(id))}`,
-      "qt",
+      "pill qt",
     );
   };
   const easyIds = Object.keys(QW_EASY).filter((id) => id !== "progression"),
@@ -391,7 +391,7 @@ function qwRender(m, focusKey) {
   let shape;
   if (QW_EASY[Q.type]) {
     const u = Q.unit === "t" ? "min" : "km";
-    shape = html`<div class="qrow"><span class="lbl" id="qwAmtL">${t(Q.unit === "t" ? "qwDur" : "qwDist")}</span>
+    shape = html`<div class="qrow"><span class="lbl caps" id="qwAmtL">${t(Q.unit === "t" ? "qwDur" : "qwDist")}</span>
     <div class="qstep" role="group" aria-labelledby="qwAmtL"><button type="button" class="btn" data-qk="amt:-" aria-label="${esc(t("qwLess"))}">−</button><output aria-live="polite">${Q.amt.toLocaleString(LOC())} ${u}</output><button type="button" class="btn" data-qk="amt:+" aria-label="${esc(t("qwMore"))}">+</button></div></div>`;
   } else {
     const sizes = htmlJoin(
@@ -402,12 +402,12 @@ function qwRender(m, focusKey) {
           k,
           Q.size === k,
           html`<b>${t("qwSize_" + k)}</b><span>${String(r.main).replace(/<\/?b>/g, "")}</span>`,
-          "qsz",
+          "option qsz",
         );
       }),
     );
-    shape = html`<div class="qrow"><span class="lbl" id="qwSizeL">${t("qwSize")}</span><div class="qsizes" role="radiogroup" aria-labelledby="qwSizeL">${sizes}</div></div>
-    <div class="qrow"><span class="lbl" id="qwRaceL">${t("qwRace")}</span><div class="seg" role="radiogroup" aria-labelledby="qwRaceL">${htmlJoin(QW_RACES.map(([k]) => radio("race", k, Q.race === k, esc(cap(t("l" + k))))))}</div></div>
+    shape = html`<div class="qrow"><span class="lbl caps" id="qwSizeL">${t("qwSize")}</span><div class="qsizes" role="radiogroup" aria-labelledby="qwSizeL">${sizes}</div></div>
+    <div class="qrow"><span class="lbl caps" id="qwRaceL">${t("qwRace")}</span><div class="seg" role="radiogroup" aria-labelledby="qwRaceL">${htmlJoin(QW_RACES.map(([k]) => radio("race", k, Q.race === k, esc(cap(t("l" + k))))))}</div></div>
     <label class="qcheck"><input type="checkbox" id="qwWucd" ${Q.wucd ? "checked" : ""}> ${t("qwWucd")}</label>`;
     const b = R.wp.blocks[R.mi],
       w = b.steps.find((x) => x.p !== "recovery"),
@@ -427,7 +427,7 @@ function qwRender(m, focusKey) {
     ${R.repeated ? stepper("n", t("qwReps"), b.n) : ""}
     ${stepper("rep", t(isT ? "qwRepT" : "qwRepD"), gTxt(w.g))}
     ${r ? stepper("rec", t(r.g[0] === "t" ? "qwRecT" : "qwRecD"), gTxt(r.g)) : ""}
-    <div class="qft"><label for="qwPace">${t("qwPace")}</label><span class="qpace"><input id="qwPace" inputmode="decimal" autocomplete="off" placeholder="4:30" value="${esc(paceVal)}" aria-describedby="qwPaceHint"> /km</span></div>
+    <div class="qft"><label for="qwPace">${t("qwPace")}</label><span class="qpace"><input class="input" id="qwPace" inputmode="decimal" autocomplete="off" placeholder="4:30" value="${esc(paceVal)}" aria-describedby="qwPaceHint"> /km</span></div>
     <p class="hint" id="qwPaceHint">${Q.paceErr ? t("qwPaceBad") : t("qwPaceHint")}</p>
     ${Q.ft ? html`<button type="button" class="linkbtn" data-qk="ftreset:1">${t("qwFtReset")}</button>` : ""}</div></details>`}`;
   }
@@ -443,9 +443,9 @@ function qwRender(m, focusKey) {
       ["21.0975", "halfMarathon"],
       ["42.195", "marathon"],
     ];
-    pacesLine = html`<div class="qrow"><span class="lbl">${t("qwPaces")}</span><div class="qpacef">
-    <label>${t("recDist")}<select id="qwRecDist">${htmlJoin(opts.map(([v, k]) => html`<option value="${v}" ${qp.recDist === v ? "selected" : ""}>${esc(t(k))}</option>`))}</select></label>
-    <label>${t("recTime")}<input id="qwRecTime" inputmode="numeric" placeholder="${esc(t("recTimePh"))}" value="${esc(qp.recTime)}"></label></div>
+    pacesLine = html`<div class="qrow"><span class="lbl caps">${t("qwPaces")}</span><div class="qpacef">
+    <label>${t("recDist")}<select class="input" id="qwRecDist">${htmlJoin(opts.map(([v, k]) => html`<option value="${v}" ${qp.recDist === v ? "selected" : ""}>${esc(t(k))}</option>`))}</select></label>
+    <label>${t("recTime")}<input class="input" id="qwRecTime" inputmode="numeric" placeholder="${esc(t("recTimePh"))}" value="${esc(qp.recTime)}"></label></div>
     <p class="hint qpaces">${bad ? t("qwPacesBad") : R.P.vdot ? t("qwPacesOwn") : t("qwPacesEffort")}</p></div>`;
   }
   const dev = DEVICES.find((d) => d.k === Q.dev) || DEVICES[0];
@@ -453,12 +453,12 @@ function qwRender(m, focusKey) {
   setHtml(
     body,
     html`
-  ${recent.length ? html`<div class="qrow"><span class="lbl" id="qwRecL">${t("qwRecent")}</span><div class="qgrp" role="group" aria-labelledby="qwRecL">${htmlJoin(recent.map((c, i) => html`<button type="button" class="qt qrec" data-qk="recent:${i}">${esc(qwRecentLbl(c))}</button>`))}</div></div>` : ""}
-  <div class="qrow"><span class="lbl" id="qwTypeL">${t("qwType")}</span><div class="qtypes" role="radiogroup" aria-labelledby="qwTypeL">
+  ${recent.length ? html`<div class="qrow"><span class="lbl caps" id="qwRecL">${t("qwRecent")}</span><div class="qgrp" role="group" aria-labelledby="qwRecL">${htmlJoin(recent.map((c, i) => html`<button type="button" class="pill qt qrec" data-qk="recent:${i}">${esc(qwRecentLbl(c))}</button>`))}</div></div>` : ""}
+  <div class="qrow"><span class="lbl caps" id="qwTypeL">${t("qwType")}</span><div class="qtypes" role="radiogroup" aria-labelledby="qwTypeL">
     <div class="qgrp"><span class="qglbl">${t("grpEasy")}</span>${htmlJoin(easyIds.map(typeBtn))}</div>
     <div class="qgrp"><span class="qglbl">${t("grpQuality")}</span>${htmlJoin(qIds.map(typeBtn))}</div></div>
     ${whyOf(Q.type) ? html`<p class="hint why" id="qwWhy">${whyHtml(Q.type)}</p>` : ""}</div>
-  <div class="qrow"><span class="lbl" id="qwUnitL">${t("qwUnit")}</span><div class="seg" role="radiogroup" aria-labelledby="qwUnitL">${radio("unit", "d", Q.unit === "d", t("qwUnitD"))}${radio("unit", "t", Q.unit === "t", t("qwUnitT"))}</div></div>
+  <div class="qrow"><span class="lbl caps" id="qwUnitL">${t("qwUnit")}</span><div class="seg" role="radiogroup" aria-labelledby="qwUnitL">${radio("unit", "d", Q.unit === "d", t("qwUnitD"))}${radio("unit", "t", Q.unit === "t", t("qwUnitT"))}</div></div>
   ${shape}
   ${pacesLine}
   ${
@@ -466,7 +466,7 @@ function qwRender(m, focusKey) {
       ? (() => {
           const [a, b] = qwPlanRange();
           return html`<div class="qrow"><label class="qcheck"><input type="checkbox" id="qwAdd" ${Q.add ? "checked" : ""}> ${t("qwAdd", { plan: esc(S.name) })}</label>
-    ${Q.add ? html`<label class="qadd">${t("qwAddOn")} <input type="date" id="qwAddDate" min="${iso(a)}" max="${iso(b)}" value="${esc(Q.addDate)}"></label><p class="hint qpaces">${t("qwAddHint")}</p>` : ""}</div>`;
+    ${Q.add ? html`<label class="qadd">${t("qwAddOn")} <input class="input" type="date" id="qwAddDate" min="${iso(a)}" max="${iso(b)}" value="${esc(Q.addDate)}"></label><p class="hint qpaces">${t("qwAddHint")}</p>` : ""}</div>`;
         })()
       : ""
   }

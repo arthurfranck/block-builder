@@ -17,11 +17,11 @@ GitHub Actions `Tests` workflow on every push and pull request: engine tests plu
 ## Metrics to track
 
 ```metrics
-index_html_kb: echo $(( $(cat index.html $(ls src/*.js | grep -v engine.js) | wc -c) / 1024 ))  # page + interface modules (src/ minus the engine) since BB-76
-index_html_lines: cat index.html $(ls src/*.js | grep -v engine.js) | wc -l
+index_html_kb: echo $(( $(cat index.html styles.css $(ls src/*.js | grep -v engine.js) | wc -c) / 1024 ))  # page + stylesheet (BB-82) + interface modules (src/ minus the engine) since BB-76
+index_html_lines: cat index.html styles.css $(ls src/*.js | grep -v engine.js) | wc -l
 engine_js_lines: wc -l < src/engine.js
-longest_line_index_html: awk '{ if (length($0)>m) m=length($0) } END { print m }' index.html $(ls src/*.js | grep -v engine.js)
-lines_over_500_chars: awk 'length($0)>500 { n++ } END { print n+0 }' index.html $(ls src/*.js | grep -v engine.js)
+longest_line_index_html: awk '{ if (length($0)>m) m=length($0) } END { print m }' index.html styles.css $(ls src/*.js | grep -v engine.js)
+lines_over_500_chars: awk 'length($0)>500 { n++ } END { print n+0 }' index.html styles.css $(ls src/*.js | grep -v engine.js)
 src_modules: ls src/*.js | wc -l  # 3 before BB-76, 27 after
 largest_ui_module_lines: wc -l $(ls src/*.js | grep -v 'engine.js\|strings.js') | sort -n | tail -2 | head -1 | awk '{ print $1 }'
 html_from_strings: grep -oE "innerHTML|outerHTML|insertAdjacentHTML" $(ls src/*.js | grep -v "engine.js\|html.js") | wc -l  # 0 since BB-78: only src/html.js writes markup

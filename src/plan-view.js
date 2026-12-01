@@ -152,7 +152,7 @@ export function renderPlan() {
     if (h0) clearHtml(h0);
     setHtml(
       $("#plan"),
-      html`<div class="banner info"><span>${esc(t("needTitle"))}</span><ul>${htmlJoin(miss.map((k) => html`<li>${esc(t(k))}</li>`))}</ul><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div><p class="qempty">${t("qwEmpty")} <button type="button" class="linkbtn" data-act="quick">${t("qwEmptyGo")}</button></p>`,
+      html`<div class="note banner info"><span>${esc(t("needTitle"))}</span><ul>${htmlJoin(miss.map((k) => html`<li>${esc(t(k))}</li>`))}</ul><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div><p class="qempty">${t("qwEmpty")} <button type="button" class="linkbtn" data-act="quick">${t("qwEmptyGo")}</button></p>`,
     );
     return;
   }
@@ -169,22 +169,22 @@ export function renderPlan() {
   let h = [];
   if (S.isExample)
     h.push(
-      html`<div class="banner info"><span>${t("exampleBanner")}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div>`,
+      html`<div class="note banner info"><span>${t("exampleBanner")}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div>`,
     );
   if (!S.isExample && backupDue())
     h.push(
-      html`<div class="banner info" id="bkBanner"><span>${t("bkBanner")}</span><button class="btn sm primary" data-act="bksave">${t("bkSave")}</button><button class="btn sm ghost" data-act="bklater">${t("bkLater")}</button></div>`,
+      html`<div class="note banner info" id="bkBanner"><span>${t("bkBanner")}</span><button class="btn sm primary" data-act="bksave">${t("bkSave")}</button><button class="btn sm ghost" data-act="bklater">${t("bkLater")}</button></div>`,
     );
   if (S.pendingRegen)
     h.push(
-      html`<div class="banner"><span>${t("pendingBanner")}</span><button class="btn sm primary" data-act="regen">${t("rebuildPlan")}</button><button class="btn sm ghost" data-act="keep">${t("keepEdits")}</button></div>`,
+      html`<div class="note banner"><span>${t("pendingBanner")}</span><button class="btn sm primary" data-act="regen">${t("rebuildPlan")}</button><button class="btn sm ghost" data-act="keep">${t("keepEdits")}</button></div>`,
     );
   if (setupF.length)
     h.push(
-      html`<div class="banner" id="setupWarn"><span>${esc(t("setupWarn", { f: setupF.map(fieldLabel).join(", ") }))}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div>`,
+      html`<div class="note banner" id="setupWarn"><span>${esc(t("setupWarn", { f: setupF.map(fieldLabel).join(", ") }))}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t("editSettings")}</button></div>`,
     );
   if (warns.length)
-    h.push(html`<div class="banner"><ul>${htmlJoin(warns.map((w) => html`<li>${esc(w)}</li>`))}</ul></div>`);
+    h.push(html`<div class="note banner"><ul>${htmlJoin(warns.map((w) => html`<li>${esc(w)}</li>`))}</ul></div>`);
   /* summary (BB-26): what is left and what the plan builds to, with units; total km dropped (still in the PDF) */
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -210,7 +210,7 @@ export function renderPlan() {
 </div>`);
   h.push(renderToday());
   h.push(
-    html`<div class="profile"><div class="profile-head"><h2>${t("loadProfile")}</h2><div class="legend"><span><i style="background:var(--ink);height:2px;opacity:.55;vertical-align:3px"></i>${t("longRunLeg")}</span></div></div><div class="chart" id="profileChart"></div></div>`,
+    html`<div class="card profile"><div class="profile-head"><h2>${t("loadProfile")}</h2><div class="legend"><span><i style="background:var(--ink);height:2px;opacity:.55;vertical-align:3px"></i>${t("longRunLeg")}</span></div></div><div class="chart" id="profileChart"></div></div>`,
   );
   h.push(html`<div class="toolbar">
   <span class="spacer"></span>
@@ -227,7 +227,7 @@ export function renderPlan() {
       html`<button type="button" class="btn sm ghost mpast" data-act="past" aria-expanded="${!!S.showPast}">${t(S.showPast ? "hidePast" : "showPast", { n: pastN })}</button>`,
     );
   h.push(
-    html`<div class="grid-wrap${S.showPast ? " show-past" : ""}"><table class="grid"><thead><tr><th class="wk">${t("week")}</th>${htmlJoin(DAYS.map((d) => html`<th>${d}</th>`))}</tr></thead><tbody>`,
+    html`<div class="card grid-wrap${S.showPast ? " show-past" : ""}"><table class="grid"><thead><tr><th class="wk">${t("week")}</th>${htmlJoin(DAYS.map((d) => html`<th>${d}</th>`))}</tr></thead><tbody>`,
   );
   weeks.forEach((w, wi) => {
     const st = parseISO(w.start),
@@ -245,7 +245,7 @@ export function renderPlan() {
     h.push(html`</tr>`);
     weekChecks(w, I, weeks[wi - 1]).forEach((c) => {
       h.push(
-        html`<tr class="wwarn${rc}" data-check="${c.k}"><td colspan="8"><p><b>${t("wkWarn")}</b>${esc(c.txt)}</p></td></tr>`,
+        html`<tr class="wwarn${rc}" data-check="${c.k}"><td colspan="8"><p class="note"><b>${t("wkWarn")}</b>${esc(c.txt)}</p></td></tr>`,
       );
     });
     if (w.note) h.push(html`<tr class="wnote${rc}"><td colspan="8"><p><b>${t("note")}</b>${esc(w.note)}</p></td></tr>`);
@@ -339,7 +339,7 @@ export function renderHello() {
     const nm = R.url
       ? html`<a class="rn" href="${esc(R.url)}" target="_blank" rel="noopener">${esc(R.name)}</a>`
       : html`<span class="rn">${esc(R.name)}</span>`;
-    cd = html`<div class="countdown"><div class="num">${days}<small>${days === 1 ? t("dayOne") : t("dayMany")}</small></div>${nm}<span class="rm">${R.city ? esc(R.city) + " · " : ""}${fmtDay(race)} · ${esc(lbl)}</span></div>`;
+    cd = html`<div class="card countdown"><div class="num">${days}<small>${days === 1 ? t("dayOne") : t("dayMany")}</small></div>${nm}<span class="rm">${R.city ? esc(R.city) + " · " : ""}${fmtDay(race)} · ${esc(lbl)}</span></div>`;
   }
   setHtml(el, html`<div class="txt"><p class="lead">${line}</p></div>${cd}`);
 }

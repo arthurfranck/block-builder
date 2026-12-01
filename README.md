@@ -84,7 +84,8 @@ I run Block Builder as a team lead. I make the product, design and technical dec
 ### Repository map
 
 ```text
-index.html            the page: HTML and CSS
+index.html            the page: HTML
+styles.css            all the CSS: design tokens (colours, type, space, radius, both themes), shared components, then screens (ADR 0013)
 src/app.js            entry module: wires the feature modules and starts the page
 src/*.js              the interface, one ES module per feature: setup, plan-view, today, quick, exports, storage… (strings.js: every text in English and French)
 src/engine.js         the plan engine: paces, plan building, warnings, week checks (no DOM, no storage)
@@ -92,11 +93,11 @@ app.js, app.js.map    built from src/ by npm run build (committed, so the page o
 theme.js              sets the theme before the page paints
 vendor/               third-party code served from this repo (see vendor/README.md)
 fonts/                Archivo and Inter (woff2) with their licences, written by scripts/fetch-fonts.mjs
-docs/                 features in detail, architecture decisions (adr/), brainstorms per backlog item, README screenshot
+docs/                 features in detail, components.html (every token and component in dark and light, generated), architecture decisions (adr/), brainstorms per backlog item, README screenshot
 tests/                Playwright browser tests, Node engine tests, test server (see tests/README.md)
 .github/              CI workflow and Dependabot
 .githooks/            the git pre-commit hook (ADR 0010)
-scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76), profiles.mjs prints the five athlete profiles week by week to compare plan-engine changes (BB-48), screenshot.mjs retakes docs/screenshot.png (npm run screenshot, BB-94)
+scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76), profiles.mjs prints the five athlete profiles week by week to compare plan-engine changes (BB-48), screenshot.mjs retakes docs/screenshot.png (npm run screenshot, BB-94), components-page.mjs writes docs/components.html from styles.css (npm run docs:components, BB-82)
 .claude/              Claude Code setup (see CLAUDE.md)
 CHANGELOG.md          what changed in each version
 CLAUDE.md             rules for working on this repo with Claude Code
@@ -105,10 +106,11 @@ CLAUDE.md             rules for working on this repo with Claude Code
 ### Tech
 
 - The code is ES modules in `src/`, one per feature; `src/app.js` imports them, wires their events in order and starts the page ([ADR 0012](docs/adr/0012-feature-modules-wired-by-init.md)). [esbuild](https://esbuild.github.io) bundles them into one classic script, `app.js` (with a source map), so the page still works opened from disk; the bundle is committed and CI checks it matches `src/` ([ADR 0008](docs/adr/0008-es-modules-bundled-with-esbuild.md)). `theme.js` is a separate classic script that runs before the page paints.
+- Styles: one stylesheet, `styles.css`, loaded in `<head>`. Colours, type sizes, spacing and corner radii are CSS custom properties (design tokens), defined once per theme; repeated patterns (buttons, chips, pills, option cards, cards, notes, fields) are shared classes. [docs/components.html](docs/components.html) shows each one in dark and light ([ADR 0013](docs/adr/0013-stylesheet-tokens-and-components.md)).
 - Type: Archivo (expanded and heavy) for the brand and big numbers, Inter for everything else, both served from `fonts/` (SIL Open Font License, licences beside the files), so no font request leaves the page ([ADR 0011](docs/adr/0011-fonts-served-from-the-repo.md)). `node scripts/fetch-fonts.mjs` refreshes them from Google Fonts.
 - [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 and [jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) 5.0.9 from cdnjs, loaded only when exporting a PDF, with integrity hashes: if the CDN serves a different file, the browser refuses it.
 - Vendored [`@bibixx/workoutkit`](https://www.npmjs.com/package/@bibixx/workoutkit) 0.2.0 (MIT) in `vendor/workoutkit-0.2.0/`, loaded only when exporting to Apple Watch.
-- Content Security Policy (in a `<meta>` tag): scripts only from the page itself and cdnjs, styles and fonts from the page only, network requests only to Open-Meteo, no plugins, forms or `<base>` changes. No inline script is allowed: the app's code is in its own files, so a script injected into the page would not run. Those files are loaded with the version in the URL (`app.js?v=1.11.1`), so a new release never runs with an older cached copy.
+- Content Security Policy (in a `<meta>` tag): scripts only from the page itself and cdnjs, styles and fonts from the page only, network requests only to Open-Meteo, no plugins, forms or `<base>` changes. No inline script is allowed: the app's code is in its own files, so a script injected into the page would not run. Those files and the stylesheet are loaded with the version in the URL (`app.js?v=1.15.2`), so a new release never runs with an older cached copy.
 - Rendering: the screen is built with one small `html` template helper (`src/html.js`) that escapes every value by default, and one function that writes it into the page; a lint rule forbids writing HTML any other way, so text from a plan or an imported file can never run as code.
 - Code style: [Prettier](https://prettier.io) (lines up to 120 characters) and [ESLint](https://eslint.org) (recommended rules) on the page scripts, checked in CI and before each commit: `npm run format`, `npm run lint`.
 - Hosted on GitHub Pages from the `main` branch, root folder.

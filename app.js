@@ -3290,14 +3290,14 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
         id,
         Q.type === id,
         html`<span class="kind-dot" style="background:${effColor(effort(id, def[1]))}" aria-hidden="true"></span>${esc(qwTypeName(id))}`,
-        "qt"
+        "pill qt"
       );
     };
     const easyIds = Object.keys(QW_EASY).filter((id) => id !== "progression"), qIds = [...QW_QUALITY, "progression"];
     let shape;
     if (QW_EASY[Q.type]) {
       const u = Q.unit === "t" ? "min" : "km";
-      shape = html`<div class="qrow"><span class="lbl" id="qwAmtL">${t2(Q.unit === "t" ? "qwDur" : "qwDist")}</span>
+      shape = html`<div class="qrow"><span class="lbl caps" id="qwAmtL">${t2(Q.unit === "t" ? "qwDur" : "qwDist")}</span>
     <div class="qstep" role="group" aria-labelledby="qwAmtL"><button type="button" class="btn" data-qk="amt:-" aria-label="${esc(t2("qwLess"))}">−</button><output aria-live="polite">${Q.amt.toLocaleString(LOC())} ${u}</output><button type="button" class="btn" data-qk="amt:+" aria-label="${esc(t2("qwMore"))}">+</button></div></div>`;
     } else {
       const sizes = htmlJoin(
@@ -3308,12 +3308,12 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
             k,
             Q.size === k,
             html`<b>${t2("qwSize_" + k)}</b><span>${String(r2.main).replace(/<\/?b>/g, "")}</span>`,
-            "qsz"
+            "option qsz"
           );
         })
       );
-      shape = html`<div class="qrow"><span class="lbl" id="qwSizeL">${t2("qwSize")}</span><div class="qsizes" role="radiogroup" aria-labelledby="qwSizeL">${sizes}</div></div>
-    <div class="qrow"><span class="lbl" id="qwRaceL">${t2("qwRace")}</span><div class="seg" role="radiogroup" aria-labelledby="qwRaceL">${htmlJoin(QW_RACES.map(([k]) => radio("race", k, Q.race === k, esc(cap2(t2("l" + k))))))}</div></div>
+      shape = html`<div class="qrow"><span class="lbl caps" id="qwSizeL">${t2("qwSize")}</span><div class="qsizes" role="radiogroup" aria-labelledby="qwSizeL">${sizes}</div></div>
+    <div class="qrow"><span class="lbl caps" id="qwRaceL">${t2("qwRace")}</span><div class="seg" role="radiogroup" aria-labelledby="qwRaceL">${htmlJoin(QW_RACES.map(([k]) => radio("race", k, Q.race === k, esc(cap2(t2("l" + k))))))}</div></div>
     <label class="qcheck"><input type="checkbox" id="qwWucd" ${Q.wucd ? "checked" : ""}> ${t2("qwWucd")}</label>`;
       const b = R.wp.blocks[R.mi], w = b.steps.find((x) => x.p !== "recovery"), r = b.steps.find((x) => x.p === "recovery");
       const stepper = (f, lbl, val) => html`<div class="qft"><span id="qwFt_${f}">${lbl}</span><div class="qstep" role="group" aria-labelledby="qwFt_${f}"><button type="button" class="btn" data-qk="ft:${f},-" aria-label="${esc(t2("qwLess") + " \xB7 " + lbl)}">−</button><output aria-live="polite">${val}</output><button type="button" class="btn" data-qk="ft:${f},+" aria-label="${esc(t2("qwMore") + " \xB7 " + lbl)}">+</button></div></div>`;
@@ -3325,7 +3325,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
     ${R.repeated ? stepper("n", t2("qwReps"), b.n) : ""}
     ${stepper("rep", t2(isT ? "qwRepT" : "qwRepD"), gTxt(w.g))}
     ${r ? stepper("rec", t2(r.g[0] === "t" ? "qwRecT" : "qwRecD"), gTxt(r.g)) : ""}
-    <div class="qft"><label for="qwPace">${t2("qwPace")}</label><span class="qpace"><input id="qwPace" inputmode="decimal" autocomplete="off" placeholder="4:30" value="${esc(paceVal)}" aria-describedby="qwPaceHint"> /km</span></div>
+    <div class="qft"><label for="qwPace">${t2("qwPace")}</label><span class="qpace"><input class="input" id="qwPace" inputmode="decimal" autocomplete="off" placeholder="4:30" value="${esc(paceVal)}" aria-describedby="qwPaceHint"> /km</span></div>
     <p class="hint" id="qwPaceHint">${Q.paceErr ? t2("qwPaceBad") : t2("qwPaceHint")}</p>
     ${Q.ft ? html`<button type="button" class="linkbtn" data-qk="ftreset:1">${t2("qwFtReset")}</button>` : ""}</div></details>`}`;
     }
@@ -3340,9 +3340,9 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
         ["21.0975", "halfMarathon"],
         ["42.195", "marathon"]
       ];
-      pacesLine = html`<div class="qrow"><span class="lbl">${t2("qwPaces")}</span><div class="qpacef">
-    <label>${t2("recDist")}<select id="qwRecDist">${htmlJoin(opts.map(([v, k]) => html`<option value="${v}" ${qp.recDist === v ? "selected" : ""}>${esc(t2(k))}</option>`))}</select></label>
-    <label>${t2("recTime")}<input id="qwRecTime" inputmode="numeric" placeholder="${esc(t2("recTimePh"))}" value="${esc(qp.recTime)}"></label></div>
+      pacesLine = html`<div class="qrow"><span class="lbl caps">${t2("qwPaces")}</span><div class="qpacef">
+    <label>${t2("recDist")}<select class="input" id="qwRecDist">${htmlJoin(opts.map(([v, k]) => html`<option value="${v}" ${qp.recDist === v ? "selected" : ""}>${esc(t2(k))}</option>`))}</select></label>
+    <label>${t2("recTime")}<input class="input" id="qwRecTime" inputmode="numeric" placeholder="${esc(t2("recTimePh"))}" value="${esc(qp.recTime)}"></label></div>
     <p class="hint qpaces">${bad ? t2("qwPacesBad") : R.P.vdot ? t2("qwPacesOwn") : t2("qwPacesEffort")}</p></div>`;
     }
     const dev = DEVICES.find((d) => d.k === Q.dev) || DEVICES[0];
@@ -3350,18 +3350,18 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
     setHtml(
       body,
       html`
-  ${recent.length ? html`<div class="qrow"><span class="lbl" id="qwRecL">${t2("qwRecent")}</span><div class="qgrp" role="group" aria-labelledby="qwRecL">${htmlJoin(recent.map((c, i) => html`<button type="button" class="qt qrec" data-qk="recent:${i}">${esc(qwRecentLbl(c))}</button>`))}</div></div>` : ""}
-  <div class="qrow"><span class="lbl" id="qwTypeL">${t2("qwType")}</span><div class="qtypes" role="radiogroup" aria-labelledby="qwTypeL">
+  ${recent.length ? html`<div class="qrow"><span class="lbl caps" id="qwRecL">${t2("qwRecent")}</span><div class="qgrp" role="group" aria-labelledby="qwRecL">${htmlJoin(recent.map((c, i) => html`<button type="button" class="pill qt qrec" data-qk="recent:${i}">${esc(qwRecentLbl(c))}</button>`))}</div></div>` : ""}
+  <div class="qrow"><span class="lbl caps" id="qwTypeL">${t2("qwType")}</span><div class="qtypes" role="radiogroup" aria-labelledby="qwTypeL">
     <div class="qgrp"><span class="qglbl">${t2("grpEasy")}</span>${htmlJoin(easyIds.map(typeBtn))}</div>
     <div class="qgrp"><span class="qglbl">${t2("grpQuality")}</span>${htmlJoin(qIds.map(typeBtn))}</div></div>
     ${whyOf(Q.type) ? html`<p class="hint why" id="qwWhy">${whyHtml(Q.type)}</p>` : ""}</div>
-  <div class="qrow"><span class="lbl" id="qwUnitL">${t2("qwUnit")}</span><div class="seg" role="radiogroup" aria-labelledby="qwUnitL">${radio("unit", "d", Q.unit === "d", t2("qwUnitD"))}${radio("unit", "t", Q.unit === "t", t2("qwUnitT"))}</div></div>
+  <div class="qrow"><span class="lbl caps" id="qwUnitL">${t2("qwUnit")}</span><div class="seg" role="radiogroup" aria-labelledby="qwUnitL">${radio("unit", "d", Q.unit === "d", t2("qwUnitD"))}${radio("unit", "t", Q.unit === "t", t2("qwUnitT"))}</div></div>
   ${shape}
   ${pacesLine}
   ${qwPlanOpen() ? (() => {
         const [a, b] = qwPlanRange();
         return html`<div class="qrow"><label class="qcheck"><input type="checkbox" id="qwAdd" ${Q.add ? "checked" : ""}> ${t2("qwAdd", { plan: esc(S.name) })}</label>
-    ${Q.add ? html`<label class="qadd">${t2("qwAddOn")} <input type="date" id="qwAddDate" min="${iso2(a)}" max="${iso2(b)}" value="${esc(Q.addDate)}"></label><p class="hint qpaces">${t2("qwAddHint")}</p>` : ""}</div>`;
+    ${Q.add ? html`<label class="qadd">${t2("qwAddOn")} <input class="input" type="date" id="qwAddDate" min="${iso2(a)}" max="${iso2(b)}" value="${esc(Q.addDate)}"></label><p class="hint qpaces">${t2("qwAddHint")}</p>` : ""}</div>`;
       })() : ""}
   <div class="qprev" style="--k:${effColor(R.eff)};--kt:${effText(R.eff)}">
     <div class="tses"><div class="tn"><b>${esc(R.name)}</b></div>
@@ -3707,7 +3707,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
     let cur = getDevice();
     modal(
       html`<h2>${t2("sendTitle")}</h2><p class="hint" style="margin:0">${esc(title)}</p>
-  <div class="devices" role="radiogroup" aria-label="${t2("device")}">${htmlJoin(DEVICES.map((d) => html`<button type="button" role="radio" class="device" data-dev="${d.k}" aria-checked="${d.k === cur}"><b>${esc(d.name())}</b><span>${t2("devFiles", { ext: d.ext })}</span></button>`))}</div>
+  <div class="devices" role="radiogroup" aria-label="${t2("device")}">${htmlJoin(DEVICES.map((d) => html`<button type="button" role="radio" class="option device" data-dev="${d.k}" aria-checked="${d.k === cur}"><b>${esc(d.name())}</b><span>${t2("devFiles", { ext: d.ext })}</span></button>`))}</div>
   <p class="hint" id="devHelp" style="margin:0"></p>
   <div class="actions"><button class="btn" id="dCancel">${t2("cancel")}</button><button class="btn primary" id="dGo">${t2("download")}</button></div>`,
       (m) => {
@@ -3919,7 +3919,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
         body = html`<div class="rest"><b>${t2("tdRest")}</b><p>${t2("tdRestT")}</p></div>${n ? html`<p class="tnext">${t2("tdNext", { when: whenOf(n.w, n.s), name: esc(n.s.name.toLowerCase()), amt: sesAmt(n.s) })}</p>` : ""}<p class="tnext"><button type="button" class="linkbtn" data-act="quick" data-type="easy">${t2("qwAnyway")}</button></p>`;
       }
     }
-    return html`<section class="today" aria-label="${esc(t2("tdToday"))}"><div class="tmain"><div class="eyebrow">${eb}</div>${body}</div><div class="tside"><div><div class="tpaces" id="tdPaces"></div><div class="theat" id="tdHeat" role="note"></div><div class="wxp" id="wx" aria-live="polite"></div></div>${cta}</div></section>`;
+    return html`<section class="today" aria-label="${esc(t2("tdToday"))}"><div class="tmain"><div class="eyebrow">${eb}</div>${body}</div><div class="tside"><div><div class="tpaces" id="tdPaces"></div><div class="note theat" id="tdHeat" role="note"></div><div class="wxp" id="wx" aria-live="polite"></div></div>${cta}</div></section>`;
   }
   function initToday() {
     $("#plan").addEventListener("submit", (e) => {
@@ -4119,7 +4119,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
       const sug = S.inputs.race && S.inputs.race.city || WX.loc && WX.loc.name || "";
       sum = html`${wxIcon(2)}<span>${WX.loc ? html`<b>${t2("wxTitle")}</b> · ${city}` : t2("wxAdd")}</span>`;
       more = html`<span class="hint">${t2("wxSet")}</span>
-    <form id="wxForm"><input id="wxQ" aria-label="${esc(t2("wxCity"))}" placeholder="${esc(t2("wxCityPh"))}" value="${esc(sug)}" autocomplete="address-level2"><button class="btn sm primary" type="submit" ${WX.busy ? "disabled" : ""}>${t2("wxGo")}</button></form>
+    <form id="wxForm"><input class="input" id="wxQ" aria-label="${esc(t2("wxCity"))}" placeholder="${esc(t2("wxCityPh"))}" value="${esc(sug)}" autocomplete="address-level2"><button class="btn sm primary" type="submit" ${WX.busy ? "disabled" : ""}>${t2("wxGo")}</button></form>
     <div class="wxloc">${navigator.geolocation ? html`<button type="button" class="icon-btn" data-act="wxgeo">${t2("wxGeo")}</button>` : ""}${WX.busy ? html`<span>${t2("wxLoading")}</span>` : ""}</div>
     ${errMsg ? html`<span class="hint">${errMsg}</span>` : ""}`;
     } else {
@@ -4457,10 +4457,10 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
           ["race", "goalRace", "icRace"],
           ["fitness", "goalFit", "icFit"]
         ].map(
-          ([g, a, b]) => html`<button type="button" class="icard" data-goal="${g}" aria-pressed="${(fit ? "fitness" : "race") === g}"><b>${t2(a)}</b><span>${t2(b)}</span></button>`
+          ([g, a, b]) => html`<button type="button" class="option icard" data-goal="${g}" aria-pressed="${(fit ? "fitness" : "race") === g}"><b>${t2(a)}</b><span>${t2(b)}</span></button>`
         )
       ),
-      html`<button type="button" class="icard" data-intro="quick"><b>${t2("qwOpen")}</b><span>${t2("icQuick")}</span></button>`
+      html`<button type="button" class="option icard" data-intro="quick"><b>${t2("qwOpen")}</b><span>${t2("icQuick")}</span></button>`
     ]);
     $("#focusHint").textContent = t2("focusHint");
     $("#curVol").value = I.curVol;
@@ -4518,8 +4518,8 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
   function renderChips() {
     const tt = t2;
     const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest("#typeChips") ? document.activeElement.id : null;
-    const chip = (t3, i) => html`<label class="tchip ${t3.on ? "" : "off"}" data-i="${i}"><input type="checkbox" id="t-on-${t3.id}" ${t3.on ? "checked" : ""} ${t3.locked ? "disabled" : ""} aria-label="${esc(tt("useType", { name: t3.name }))}"><span class="kind-dot" style="background:${effColor(effort(t3.id, t3.kind))}" aria-hidden="true"></span>${esc(t3.name)}${t3.locked ? html`<svg class="lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><title>${tt("alwaysOn")}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ""}</label>`;
-    const grp = (key, list) => list.length ? html`<div class="tgrp"><span class="lbl" id="tg-${key}">${tt(key)}</span><div class="tchips" role="group" aria-labelledby="tg-${key}">${htmlJoin(list.map(([t3, i]) => chip(t3, i)))}</div></div>` : "";
+    const chip = (t3, i) => html`<label class="pill tchip ${t3.on ? "" : "off"}" data-i="${i}"><input type="checkbox" id="t-on-${t3.id}" ${t3.on ? "checked" : ""} ${t3.locked ? "disabled" : ""} aria-label="${esc(tt("useType", { name: t3.name }))}"><span class="kind-dot" style="background:${effColor(effort(t3.id, t3.kind))}" aria-hidden="true"></span>${esc(t3.name)}${t3.locked ? html`<svg class="lock" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><title>${tt("alwaysOn")}</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>` : ""}</label>`;
+    const grp = (key, list) => list.length ? html`<div class="tgrp"><span class="lbl caps" id="tg-${key}">${tt(key)}</span><div class="tchips" role="group" aria-labelledby="tg-${key}">${htmlJoin(list.map(([t3, i]) => chip(t3, i)))}</div></div>` : "";
     const idx = S.types.map((t3, i) => [t3, i]);
     setHtml($("#typeChips"), [
       grp(
@@ -4762,10 +4762,10 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
       return;
     }
     const ready = !missingSetup2(S.inputs).length && S.plan;
-    const prev = n >= 3 ? ready ? html`<div class="intro-prev"><span class="lbl">${t2("loadProfile")}</span><div class="chart">${profileSVG(S.plan.weeks, Math.max(260, (A.clientWidth || 340) - 8))}</div></div>` : html`<p class="hint intro-wait">${t2("introWait")}</p>` : "";
+    const prev = n >= 3 ? ready ? html`<div class="card intro-prev"><span class="lbl">${t2("loadProfile")}</span><div class="chart">${profileSVG(S.plan.weeks, Math.max(260, (A.clientWidth || 340) - 8))}</div></div>` : html`<p class="hint intro-wait">${t2("introWait")}</p>` : "";
     setHtml(
       nav,
-      html`${prev}<p class="intro-err" id="introErr" role="alert">${esc(S.introErr || "")}</p>
+      html`${prev}<p class="note intro-err" id="introErr" role="alert">${esc(S.introErr || "")}</p>
   <div class="intro-bar"><button type="button" class="btn" data-intro="back" ${n === 1 ? "hidden" : ""}>${t2("introBack")}</button>
   <span class="intro-step">${t2("introStep", { n, name: t2(STEP_NAMES()[n - 1]) })}</span>
   <button type="button" class="btn primary" data-intro="next">${t2(n === 4 ? "introDone" : "introNext")}</button></div>
@@ -5033,7 +5033,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
       if (h0) clearHtml(h0);
       setHtml(
         $("#plan"),
-        html`<div class="banner info"><span>${esc(t2("needTitle"))}</span><ul>${htmlJoin(miss.map((k) => html`<li>${esc(t2(k))}</li>`))}</ul><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div><p class="qempty">${t2("qwEmpty")} <button type="button" class="linkbtn" data-act="quick">${t2("qwEmptyGo")}</button></p>`
+        html`<div class="note banner info"><span>${esc(t2("needTitle"))}</span><ul>${htmlJoin(miss.map((k) => html`<li>${esc(t2(k))}</li>`))}</ul><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div><p class="qempty">${t2("qwEmpty")} <button type="button" class="linkbtn" data-act="quick">${t2("qwEmptyGo")}</button></p>`
       );
       return;
     }
@@ -5049,22 +5049,22 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
     let h = [];
     if (S.isExample)
       h.push(
-        html`<div class="banner info"><span>${t2("exampleBanner")}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div>`
+        html`<div class="note banner info"><span>${t2("exampleBanner")}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div>`
       );
     if (!S.isExample && backupDue())
       h.push(
-        html`<div class="banner info" id="bkBanner"><span>${t2("bkBanner")}</span><button class="btn sm primary" data-act="bksave">${t2("bkSave")}</button><button class="btn sm ghost" data-act="bklater">${t2("bkLater")}</button></div>`
+        html`<div class="note banner info" id="bkBanner"><span>${t2("bkBanner")}</span><button class="btn sm primary" data-act="bksave">${t2("bkSave")}</button><button class="btn sm ghost" data-act="bklater">${t2("bkLater")}</button></div>`
       );
     if (S.pendingRegen)
       h.push(
-        html`<div class="banner"><span>${t2("pendingBanner")}</span><button class="btn sm primary" data-act="regen">${t2("rebuildPlan")}</button><button class="btn sm ghost" data-act="keep">${t2("keepEdits")}</button></div>`
+        html`<div class="note banner"><span>${t2("pendingBanner")}</span><button class="btn sm primary" data-act="regen">${t2("rebuildPlan")}</button><button class="btn sm ghost" data-act="keep">${t2("keepEdits")}</button></div>`
       );
     if (setupF.length)
       h.push(
-        html`<div class="banner" id="setupWarn"><span>${esc(t2("setupWarn", { f: setupF.map(fieldLabel).join(", ") }))}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div>`
+        html`<div class="note banner" id="setupWarn"><span>${esc(t2("setupWarn", { f: setupF.map(fieldLabel).join(", ") }))}</span><button class="btn sm m-only" type="button" data-tabgo="setup">${t2("editSettings")}</button></div>`
       );
     if (warns.length)
-      h.push(html`<div class="banner"><ul>${htmlJoin(warns.map((w) => html`<li>${esc(w)}</li>`))}</ul></div>`);
+      h.push(html`<div class="note banner"><ul>${htmlJoin(warns.map((w) => html`<li>${esc(w)}</li>`))}</ul></div>`);
     const today = /* @__PURE__ */ new Date();
     today.setHours(0, 0, 0, 0);
     const raceI = weeks.findIndex((w) => w.sessions.some((s) => s.kind === "race")), endI = raceI >= 0 ? raceI : weeks.length - 1;
@@ -5087,7 +5087,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
 </div>`);
     h.push(renderToday());
     h.push(
-      html`<div class="profile"><div class="profile-head"><h2>${t2("loadProfile")}</h2><div class="legend"><span><i style="background:var(--ink);height:2px;opacity:.55;vertical-align:3px"></i>${t2("longRunLeg")}</span></div></div><div class="chart" id="profileChart"></div></div>`
+      html`<div class="card profile"><div class="profile-head"><h2>${t2("loadProfile")}</h2><div class="legend"><span><i style="background:var(--ink);height:2px;opacity:.55;vertical-align:3px"></i>${t2("longRunLeg")}</span></div></div><div class="chart" id="profileChart"></div></div>`
     );
     h.push(html`<div class="toolbar">
   <span class="spacer"></span>
@@ -5103,7 +5103,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
         html`<button type="button" class="btn sm ghost mpast" data-act="past" aria-expanded="${!!S.showPast}">${t2(S.showPast ? "hidePast" : "showPast", { n: pastN })}</button>`
       );
     h.push(
-      html`<div class="grid-wrap${S.showPast ? " show-past" : ""}"><table class="grid"><thead><tr><th class="wk">${t2("week")}</th>${htmlJoin(DAYS.map((d) => html`<th>${d}</th>`))}</tr></thead><tbody>`
+      html`<div class="card grid-wrap${S.showPast ? " show-past" : ""}"><table class="grid"><thead><tr><th class="wk">${t2("week")}</th>${htmlJoin(DAYS.map((d) => html`<th>${d}</th>`))}</tr></thead><tbody>`
     );
     weeks.forEach((w, wi) => {
       const st = parseISO2(w.start), en = addDays2(st, 6);
@@ -5120,7 +5120,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
       h.push(html`</tr>`);
       weekChecks2(w, I, weeks[wi - 1]).forEach((c) => {
         h.push(
-          html`<tr class="wwarn${rc}" data-check="${c.k}"><td colspan="8"><p><b>${t2("wkWarn")}</b>${esc(c.txt)}</p></td></tr>`
+          html`<tr class="wwarn${rc}" data-check="${c.k}"><td colspan="8"><p class="note"><b>${t2("wkWarn")}</b>${esc(c.txt)}</p></td></tr>`
         );
       });
       if (w.note) h.push(html`<tr class="wnote${rc}"><td colspan="8"><p><b>${t2("note")}</b>${esc(w.note)}</p></td></tr>`);
@@ -5203,7 +5203,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
     let cd = html``;
     if (I.goal !== "fitness" && R && R.name && days >= 0) {
       const nm = R.url ? html`<a class="rn" href="${esc(R.url)}" target="_blank" rel="noopener">${esc(R.name)}</a>` : html`<span class="rn">${esc(R.name)}</span>`;
-      cd = html`<div class="countdown"><div class="num">${days}<small>${days === 1 ? t2("dayOne") : t2("dayMany")}</small></div>${nm}<span class="rm">${R.city ? esc(R.city) + " \xB7 " : ""}${fmtDay(race)} · ${esc(lbl)}</span></div>`;
+      cd = html`<div class="card countdown"><div class="num">${days}<small>${days === 1 ? t2("dayOne") : t2("dayMany")}</small></div>${nm}<span class="rm">${R.city ? esc(R.city) + " \xB7 " : ""}${fmtDay(race)} · ${esc(lbl)}</span></div>`;
     }
     setHtml(el, html`<div class="txt"><p class="lead">${line}</p></div>${cd}`);
   }
@@ -5621,7 +5621,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
   }
 
   // src/app.js
-  var VERSION = "1.15.1";
+  var VERSION = "1.15.2";
   $("#appVersion").textContent = "Block Builder v" + VERSION;
   BBEngine.setLocale({ t: t2, days: () => DAYS, fmtDate: fmtDate2 });
   initSetup();

@@ -18,6 +18,7 @@ ADRs 0001 to 0007 were written on 2026-11-23, after the fact, to record choices 
 | [0010](0010-git-pre-commit-hook.md) | Commit checks in a git pre-commit hook, not a Claude hook | Accepted |
 | [0011](0011-fonts-served-from-the-repo.md) | Fonts served from the repo, not Google Fonts | Accepted |
 | [0012](0012-feature-modules-wired-by-init.md) | Feature modules that only declare, wired by `init…()` from the entry module | Accepted |
+| [0013](0013-stylesheet-tokens-and-components.md) | One stylesheet with tokens and shared components | Accepted |
 
 
 ## Template
