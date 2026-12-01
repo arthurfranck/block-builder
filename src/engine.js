@@ -495,7 +495,8 @@ function workFor(ty, ctx) {
       return { text: ctx.phase === "peak" ? t("w_longPick") : "" };
     }
   }
-  return { text: "", km: null, wucd: 0 };
+  /* a custom type: the engine knows nothing of its structure (BB-95) */
+  return { text: "", km: null, wucd: 0, custom: true };
 }
 /* workFor() context for a run changed by hand in week `wk` (editor): mid-plan size, sized to the week (BB-48) */
 function editCtx(inp, wk, km) {
@@ -551,8 +552,10 @@ function watchPlan(kind, km, w) {
     };
   if (w.fast && km > w.fast)
     return { blocks: [{ n: 1, steps: [easy(km - w.fast, "easy"), easy(w.fast, w.fastPace)] }] };
-  /* no pace target for recovery runs, nor for a quality run the engine has no structure for (custom types, BB-95) */
-  return { blocks: [{ n: 1, steps: [easy(km, kind === "recovery" || kind === "hard" ? null : "easy")] }] };
+  /* no pace target for recovery runs, nor for a custom quality type, whose structure the engine doesn't know (BB-95) */
+  return {
+    blocks: [{ n: 1, steps: [easy(km, kind === "recovery" || (kind === "hard" && w.custom) ? null : "easy")] }],
+  };
 }
 
 function generate(inp, types) {
@@ -768,8 +771,9 @@ function generate(inp, types) {
       hardKm = hs.reduce((a, x) => a + x.km, 0);
     }
     /* BB-48: hard-pace km under HARD_GEN of the week's target (the week check warns above HARD_SHARE) */
-    const hpKm = (a) => a.reduce((k, x) => k + hardPaceKm(x, P, target), 0);
-    for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * target && sc >= 0.249; sc -= 0.05) {
+    /* v: the week's km, which also sizes a custom type's warm-up (BB-95), as the week check does with the km built */
+    const hpKm = (a, v) => a.reduce((k, x) => k + hardPaceKm(x, P, v), 0);
+    for (let sc = hScale - 0.05; hs.length && hpKm(hs, target) > HARD_GEN * target && sc >= 0.249; sc -= 0.05) {
       hScale = sc;
       hs = build(sc);
       hardKm = hs.reduce((a, x) => a + x.km, 0);
@@ -861,7 +865,7 @@ function generate(inp, types) {
     /* BB-48: the week as built can be smaller than its target (minimum runs, caps, trims): check hard-pace km on it again */
     const built = () => (longKm || 0) + hardKm + easyKm.reduce((a, b) => a + b, 0);
     const before = built();
-    for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * built() && sc >= 0.249; sc -= 0.05) {
+    for (let sc = hScale - 0.05; hs.length && hpKm(hs, built()) > HARD_GEN * built() && sc >= 0.249; sc -= 0.05) {
       hs = build(sc);
       hardKm = hs.reduce((a, x) => a + x.km, 0);
     }
@@ -1130,12 +1134,13 @@ function longBoxedIn(inp) {
 /* km run at hard pace in a quality session (BB-48, prototyped in BB-57): its watch workout's work steps, warm-up,
    cool-down, recoveries and easy-paced parts left out; steps in time turned into km at their pace (no pace given:
    hills and fartlek efforts, at interval pace). Long runs, and marathon pace inside them, don't count.
-   BB-95: a quality run with no step at hard pace (custom types: the engine doesn't know their structure) counts its km
-   less the warm-up and cool-down a built-in quality run gets at that weekly volume (vol, km). */
+   BB-95: a custom quality type (typeId not a built-in type) with no step at hard pace counts its km less a warm-up and
+   cool-down sized to vol, the week's km (WU_KM). Built-in runs count 0 without a watch workout, as before. */
+const BUILT_IN = new Set(TYPE_DEFS.map((d) => d[0]));
 const HARD_PACES = ["tempo", "interval", "rep", "race", "mp"];
 function hardPaceKm(s, P, vol) {
   if (!s || s.kind !== "hard") return 0;
-  const unknown = () => Math.max(0, (+s.km || 0) - 2 * WU_KM(+vol || 0));
+  const unknown = () => (s.typeId && !BUILT_IN.has(s.typeId) ? Math.max(0, (+s.km || 0) - 2 * WU_KM(+vol || 0)) : 0);
   if (!s.watch || !Array.isArray(s.watch.blocks)) return unknown();
   let k = 0;
   for (const b of s.watch.blocks)

@@ -440,11 +440,13 @@ describe('BB-48 · quality sized to the runner', () => {
     assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 6, steps: [{ p: 'work', g: ['t', 75], pace: null }] }] }), P), (6 * 75) / P.sec.interval);
     assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 6], pace: 'easy' }, { p: 'work', g: ['d', 3], pace: 'tempo' }] }] }), P), 3);
     assert.equal(E.hardPaceKm(sess('long', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 20], pace: 'easy' }, { p: 'work', g: ['d', 10], pace: 'race' }] }] }), P), 0);
-    // BB-95: a quality run with no step at hard pace (custom types) counts its km less a default warm-up and cool-down
-    assert.equal(E.hardPaceKm(sess('hard', null), P), 10 - 2 * 2);
-    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: null }] }] }), P, 80), 10 - 2 * 3);
-    assert.equal(E.hardPaceKm(sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: 'easy' }] }] }), P, 55), 10 - 2 * 2.5); // saved before BB-95
-    assert.equal(E.hardPaceKm(sess('easy', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: null }] }] }), P), 0);
+    assert.equal(E.hardPaceKm(sess('hard', null), P), 0); // a built-in run without a watch workout
+    // BB-95: a custom quality type with no step at hard pace counts its km less a warm-up and cool-down for the week's km
+    const own = (watch) => ({ ...sess('hard', watch), typeId: 'track' });
+    assert.equal(E.hardPaceKm(own(null), P), 10 - 2 * 2);
+    assert.equal(E.hardPaceKm(own({ blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: null }] }] }), P, 80), 10 - 2 * 3);
+    assert.equal(E.hardPaceKm(own({ blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: 'easy' }] }] }), P, 55), 10 - 2 * 2.5); // saved before BB-95
+    assert.equal(E.hardPaceKm({ ...sess('hard', { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: 'easy' }] }] }), typeId: 'tempo' }, P), 0);
   });
 
   test('custom quality types: watch step without a pace, km less warm-up and cool-down count at hard pace (BB-95)', () => {
@@ -459,6 +461,17 @@ describe('BB-48 · quality sized to the runner', () => {
       const wu = w.km >= 70 ? 3 : w.km >= 50 ? 2.5 : 2;
       assert.equal(E.hardPaceKm(s, P, w.km), Math.max(0, s.km - 2 * wu));
     }
+    // generation and the week check size the warm-up from the same km: no fresh plan trips the check, near 50 and 70 km too
+    for (const curVol of [30, 45, 48, 52, 66, 72])
+      for (const level of ['new', 'regular', 'experienced']) {
+        const inp2 = { ...inp, curVol, level }, plan2 = E.generate(inp2, ty);
+        plan2.weeks.forEach((w, i) => {
+          const hit = E.weekChecks(w, inp2, plan2.weeks[i - 1]).find((c) => c.k === 'hardShare');
+          assert.ok(!hit, `${curVol} km ${level} week ${w.n}: ${hit && hit.txt}`);
+        });
+      }
+    // the watch step has no pace, but the run is still timed at easy pace in minutes (as before BB-95)
+    assert.deepEqual(E.watchPlan('hard', 10), { blocks: [{ n: 1, steps: [{ p: 'work', g: ['d', 10], pace: 'easy' }] }] });
   });
 
   test('week check: more than ~25% of the week at hard pace, also after edits; not on race week or below 3 runs', () => {
