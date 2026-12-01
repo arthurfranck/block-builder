@@ -24,7 +24,7 @@ if ! git diff --cached --quiet -- .github/workflows; then
     exit 1
   fi
 fi
-CHECKED="index.html styles.css theme.js src app.js app.js.map tests scripts package.json package-lock.json playwright.config.ts eslint.config.mjs tsconfig.json tsconfig.app.json .prettierrc.json"
+CHECKED="index.html styles.css docs/components.html theme.js src app.js app.js.map tests scripts package.json package-lock.json playwright.config.ts eslint.config.mjs tsconfig.json tsconfig.app.json .prettierrc.json"
 # shellcheck disable=SC2086
 git diff --cached --quiet -- $CHECKED && exit 0
 if ! command -v npm >/dev/null 2>&1 || [ ! -d node_modules ]; then

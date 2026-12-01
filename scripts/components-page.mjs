@@ -60,6 +60,7 @@ export function readTokens(css) {
   const sec = css.slice(css.indexOf('/* tokens:start */'), css.indexOf('/* tokens:end */')).replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (sel) => {
     const i = sec.indexOf(sel + '{');
+    if (i < 0) throw new Error(`styles.css: token block ${sel.trim()} not found`);
     return [...sec.slice(i, sec.indexOf('}', i)).matchAll(/(--[\w-]+):([^;}]+)/g)].map((m) => [m[1], m[2].trim()]);
   };
   const dark = rule(':root,[data-theme="dark"]');
@@ -71,6 +72,7 @@ export function readTokens(css) {
     space: shared.filter(([k]) => k.startsWith('--sp-')),
     radius: shared.filter(([k]) => k.startsWith('--r-')),
     fonts: shared.filter(([k]) => k.startsWith('--f-')).map(([k]) => k),
+    overlays: shared.filter(([k]) => !/^--(fs|sp|r|f)-/.test(k)).map(([k]) => k),
   };
 }
 
@@ -82,6 +84,9 @@ export function page(css) {
   const both = (body) => panel('dark', body.replaceAll('FID', 'd')) + panel('light', body.replaceAll('FID', 'l'));
   const section = (title, note, body) => `<section><h2>${title}</h2>${note ? `<p class="hint">${note}</p>` : ''}<div class="pair">${both(body)}</div></section>`;
   const swatches = T.colours.map((k) => `<div class="sw"><i style="background:var(${k})"></i><code>${k}</code></div>`).join('');
+  const overlays = T.overlays
+    .map((k) => (k.includes('shadow') ? `<div class="card pad" style="box-shadow:var(${k})"><code>${k}</code></div>` : `<div class="sw"><i style="background:var(${k})"></i><code>${k}</code></div>`))
+    .join('');
   const shadows = T.shadows.map((k) => `<div class="card pad" style="box-shadow:var(${k})"><code>${k}</code></div>`).join('');
   const type = T.type.map(([k, v]) => `<div class="ts" style="font-size:var(${k})"><code>${k}</code> ${v} Easy run, 8 km</div>`).join('');
   const fonts = T.fonts.map((k) => `<div class="ts" style="font-family:var(${k});font-size:var(--fs-11)${k === '--f-display' ? ';font-stretch:125%;font-weight:800' : ''}"><code>${k}</code> 42.2 km</div>`).join('');
@@ -115,7 +120,7 @@ export function page(css) {
 <h1>Block Builder components</h1>
 <p>Every design token and shared component of <code>styles.css</code>, in the dark and the light theme (BB-82, ADR 0013).
 Screens use these classes and adjust only size and spacing. A new pattern that appears twice becomes a component here.</p>
-${section('Colour tokens', 'Defined once per theme. <code>-t</code> variants are the text versions of the run-type and phase colours.', `<div class="sws">${swatches}</div>${shadows}`)}
+${section('Colour tokens', 'Defined once per theme. <code>-t</code> variants are the text versions of the run-type and phase colours. <code>--scrim</code> and <code>--shadow-pop</code> are the same in both.', `<div class="sws">${swatches}</div>${shadows}${overlays}`)}
 ${section('Type', 'Font families, then the text sizes. Hero numbers keep their own size.', fonts + type)}
 ${section('Space', 'Gap, padding and margin.', space)}
 ${section('Radius', '', `<div class="rds">${radius}</div>`)}

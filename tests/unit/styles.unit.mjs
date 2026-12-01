@@ -26,8 +26,17 @@ const LOCAL = ['--k', '--kt', '--c'];
 test('colours appear only in the token section', () => {
   const [before, , after] = between(css, 'tokens');
   const outside = noComments(before + after).replace(/@font-face\{[^}]*\}/g, '');
-  const found = outside.match(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|oklch|lab|lch)\(/gi) || [];
+  // declaration values only, so an id selector such as #add-plan is not read as a colour
+  const values = [...outside.matchAll(/[{;]\s*[\w-]+\s*:([^;{}]+)/g)].map((m) => m[1]).join(';');
+  const named = /\b(white|black|red|green|blue|yellow|orange|purple|pink|gray|grey|silver|gold|navy|teal)\b/gi;
+  const found = [...(values.match(/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|oklch|oklab|lab|lch)\(/gi) || []), ...(values.match(named) || [])];
   assert.deepEqual(found, [], 'use a token from section 2 of styles.css instead of a colour literal');
+});
+
+test('the colour check reads values, not selectors, and catches named colours', () => {
+  const values = (t) => [...t.matchAll(/[{;]\s*[\w-]+\s*:([^;{}]+)/g)].map((m) => m[1]).join(';');
+  assert.equal(values('#add-plan{display:block}'), 'block');
+  assert.match(values('.x{color:white}'), /white/);
 });
 
 test('every theme defines the same colour tokens, and the two light blocks are identical', () => {
@@ -54,6 +63,8 @@ test('every component class is shown in docs/components.html', () => {
   assert.ok(classes.size >= 10, `found ${classes.size} component classes`);
   assert.deepEqual([...classes].filter((c) => !shown.has(c)), []);
   assert.match(doc, /<link rel="stylesheet" href="\.\.\/styles\.css">/);
+  const tokenNames = new Set([...noComments(tokens).matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
+  assert.deepEqual([...tokenNames].filter((k) => !doc.includes(`var(${k})`)), [], 'every token is shown on the page');
 });
 
 test('index.html keeps only the small pre-paint style inline; the rest is in styles.css', () => {
