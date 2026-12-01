@@ -41,6 +41,7 @@ export const {
   cat,
   paces,
   workFor,
+  editCtx,
   fill,
   watchPlan,
   generate,

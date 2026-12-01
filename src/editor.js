@@ -1,7 +1,7 @@
 // @ts-check
 /* The run editor dialog (BB-76). */
 
-import { TYPE_DEFS, watchPlan, paces, workFor, distKm, cat, fill } from "./engine-api.js";
+import { TYPE_DEFS, watchPlan, paces, workFor, editCtx, fill } from "./engine-api.js";
 import { t, DAYS } from "./i18n.js";
 import { html, esc, htmlJoin, setHtml } from "./html.js";
 import { S } from "./state.js";
@@ -51,14 +51,7 @@ export function openEditor(wi, id) {
         if (ty) {
           const P = paces(S.inputs);
           const km = +m.querySelector("#eKm").value || s.km;
-          const wk = workFor(ty, {
-            p: 0.5,
-            D: distKm(S.inputs),
-            c: cat(distKm(S.inputs)),
-            taper: w.phase === "taper",
-            P,
-            phase: w.phase,
-          });
+          const wk = workFor(ty, editCtx(S.inputs, w, km));
           m.querySelector("#eDesc").value = fill(ty.tpl, { ...P.txt, km, work: fill(wk.text || "", P.txt) });
         }
       };
@@ -74,15 +67,7 @@ export function openEditor(wi, id) {
         const ty = S.types.find((x) => x.id === tid);
         const newKm = Math.max(0, +m.querySelector("#eKm").value || 0);
         if (tid !== s.typeId) {
-          const P = paces(S.inputs);
-          const D = distKm(S.inputs);
-          s.watch = ty
-            ? watchPlan(
-                ty.kind,
-                newKm,
-                workFor(ty, { p: 0.5, D, c: cat(D), taper: w.phase === "taper", P, phase: w.phase }),
-              )
-            : watchPlan("race", newKm);
+          s.watch = ty ? watchPlan(ty.kind, newKm, workFor(ty, editCtx(S.inputs, w, newKm))) : watchPlan("race", newKm);
         } else if (newKm !== s.km) {
           s.watch = rescaleWatch(s.watch || watchPlan(s.kind, s.km), newKm - s.km);
         }

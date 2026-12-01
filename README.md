@@ -22,9 +22,10 @@ For runners. Every rule and number is in [Features in detail](docs/features.md).
 
 - **Goals:** race (5K, 10K, half, marathon, custom) or personal plan, with a warning when a half or marathon plan peaks too low, and optional easy recovery weeks after race day.
 - **Sound plans:** base, build, peak and taper phases, cutback weeks and hard runs set by your experience level (new, regular, experienced), +10% a week at most, and a long run kept to a share of the week, a maximum duration and a steady growth.
+- **Quality sized to you:** warm-ups, tempo, intervals and hills grow with your weekly km; at 6 runs a week a mid-week medium-long run, and race-pace long runs from the build phase for marathoners at 6 runs and experienced runners.
 - **Paces:** easy, tempo, interval and race paces from a recent race result.
 - **Run types:** nine built in (easy to race pace), each saying why it is there and how it should feel, plus your own, with editable descriptions.
-- **Checks:** warnings for too many hard runs in a week, hard runs next to each other or the long run, and running days with no rest; a warning about a setting shows under that setting.
+- **Checks:** warnings for too many hard runs in a week, more than about a quarter of a week at hard pace, hard runs next to each other or the long run, and running days with no rest; a warning about a setting shows under that setting.
 - **Plan view:** summary numbers, a load profile chart by phase, and a week-by-day grid coloured by effort.
 - **Editing:** edit, drag, add or delete any run, with a note per run.
 - **Today card:** today's run with its workout bar and paces, one-tap Send to watch, the weather with the driest slot, and slower paces on hot days.
@@ -95,7 +96,7 @@ docs/                 features in detail, architecture decisions (adr/), brainst
 tests/                Playwright browser tests, Node engine tests, test server (see tests/README.md)
 .github/              CI workflow and Dependabot
 .githooks/            the git pre-commit hook (ADR 0010)
-scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76)
+scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76), profiles.mjs prints the five athlete profiles week by week to compare plan-engine changes (BB-48)
 .claude/              Claude Code setup (see CLAUDE.md)
 CHANGELOG.md          what changed in each version
 CLAUDE.md             rules for working on this repo with Claude Code
