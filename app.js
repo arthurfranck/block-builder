@@ -367,9 +367,12 @@
       case "tempo": {
         let mins = Math.round((15 + 15 * p) * tf * vf);
         if (c === "5k") mins = Math.min(mins, 24);
-        mins = Math.max(1, Math.min(mins, Math.floor(capKm(0.1, 6, 12) * S2.tempo / 60)));
+        const capMin = Math.floor(capKm(0.1, 6, 12) * S2.tempo / 60);
+        mins = Math.max(1, Math.min(mins, capMin));
         if (p < 0.35 && !taper) {
-          const n = Math.max(sc < 1 ? 1 : 2, Math.round(mins / 8));
+          let n = Math.round(mins / 8);
+          if (n * 8 > capMin) n = Math.floor(capMin / 8);
+          n = Math.max(sc < 1 ? 1 : 2, n);
           return {
             text: t("w_tempoCruise", { n }),
             km: n * 8 * 60 / S2.tempo + n * 0.25,
@@ -542,6 +545,7 @@
       taper: wk.phase === "taper",
       P: paces(inp),
       phase: wk.phase,
+      cut: !!wk.cutback,
       vol: Math.max(+wk.target || 0, +inp.curVol || 0),
       runs: +inp.runs,
       lv: levelOf(inp),
@@ -657,7 +661,8 @@
         P,
         phase,
         cut: isCut,
-        vol: Math.max(target, V0),
+        /* BB-48: sessions sized to the week, never below the volume run now; race week keeps the old sizes (its runs are capped) */
+        vol: raceWeek ? 0 : Math.max(target, V0),
         runs,
         lv
       };
@@ -781,7 +786,10 @@
         for (const x of roles) if (x.t === easyT && cyc(x.d, longD) >= 2 && (!ml || score(x) > score(ml))) ml = x;
         const rest = roles.filter((x) => x !== ml).reduce((a, x) => a + (x.t.kind === "recovery" ? 3 : 4), 0);
         mlKm = r05(Math.min(0.75 * longKm, 0.2 * target, longKm - 2, target - longKm - hardKm - rest));
-        if (mlKm < ML_MIN) ml = null;
+        if (!ml || mlKm < ML_MIN) {
+          ml = null;
+          mlKm = 0;
+        }
       }
       if (stridesT) {
         const s = (raceWeek ? roles.find((x) => x.d === (longD + 6) % 7) : null) || roles.find((x) => x.t === easyT && x.d !== afterLong && x !== ml) || roles.find((x) => x.t === easyT && x !== ml);
@@ -830,9 +838,19 @@
         }
       }
       const built = () => (longKm || 0) + hardKm + easyKm.reduce((a, b) => a + b, 0);
+      const before = built();
       for (let sc = hScale - 0.05; hs.length && hpKm(hs) > HARD_GEN * built() && sc >= 0.249; sc -= 0.05) {
         hs = build(sc);
         hardKm = hs.reduce((a, x) => a + x.km, 0);
+      }
+      while (!raceWeek && built() + 0.5 <= before + 0.01) {
+        let j = -1;
+        easyKm.forEach((k2, i2) => {
+          if (roles[i2].t.kind !== "recovery" && roles[i2] !== ml && k2 + 0.5 <= Math.max(longKm - 1, 6) && (j < 0 || k2 < easyKm[j]))
+            j = i2;
+        });
+        if (j < 0) break;
+        easyKm[j] += 0.5;
       }
       sessions.push(...hs);
       roles.forEach((x, i2) => {

@@ -349,11 +349,25 @@ describe('BB-48 · quality sized to the runner', () => {
   const fastOf = (s) => (s.watch.blocks[0].steps.length > 1 ? s.watch.blocks[0].steps[1] : null);
   const full = (w) => !w.cutback && (w.phase === 'build' || w.phase === 'peak');
 
-  test('warm-up and cool-down: 2 km each, 2.5 km from 50 km/wk, 3 km from 70 km/wk', () => {
+  test('warm-up and cool-down: 2 km each, 2.5 km from 50 km/wk, 3 km from 70 km/wk; race week keeps 2 km', () => {
     assert.deepEqual([30, 49, 50, 69, 70, 120].map(E.WU_KM), [2, 2, 2.5, 2.5, 3, 3]);
     for (const [inp, wu] of [[C, 2], [Ep, 3]])
-      for (const w of E.generate(inp, types()).weeks)
-        for (const s of hardOf(w)) if (s.watch.wu) assert.deepEqual([s.watch.wu, s.watch.cd], [['d', wu], ['d', wu]], `week ${w.n} ${s.typeId}`);
+      for (const w of E.generate(inp, types()).weeks) {
+        const race = w.sessions.some((s) => s.kind === 'race');
+        for (const s of hardOf(w)) if (s.watch.wu) assert.deepEqual([s.watch.wu, s.watch.cd], [['d', race ? 2 : wu], ['d', race ? 2 : wu]], `week ${w.n} ${s.typeId}`);
+      }
+    for (const dist of ['5k', '10k']) {
+      const inp = { ...base, dist, runs: 5, days: E.DEFAULT_DAYS[5], longDay: 6, curVol: 80, curLong: '', weeks: 10 }, P = E.paces(inp);
+      for (const s of hardOf(E.generate(inp, types()).weeks.at(-1))) {
+        const wp = s.watch, len = wp.wu[1] + wp.cd[1] + wp.blocks.reduce((a, b) => a + b.n * b.steps.reduce((k, x) => k + (x.g[0] === 'd' ? x.g[1] : x.g[1] / (P.sec[x.pace || 'easy'] || P.sec.easy)), 0), 0);
+        assert.ok(len <= s.km + 0.5, `${dist} race week ${s.typeId}: watch ${len.toFixed(1)} km for ${s.km} km`);
+      }
+    }
+  });
+
+  test('a medium-long run that does not fit leaves its km to the easy runs (6 runs, 50 km/wk)', () => {
+    const inp = { ...Ep, curVol: 50, curLong: 16 };
+    for (const w of E.generate(inp, types()).weeks) if (w.phase !== 'taper') assert.ok(km(w) >= w.target - 1.5, `week ${w.n}: ${km(w)} km for ${w.target}`);
   });
 
   test('profile E (80 km/wk): bigger sessions than the audit found, each under its share of the week', () => {
