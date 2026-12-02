@@ -2,6 +2,11 @@
 
 All notable changes to Block Builder. Format: [Keep a Changelog](https://keepachangelog.com), versioning: [Semantic Versioning](https://semver.org).
 
+## [1.15.3] - 2026-12-02
+
+### Fixed
+- In the light theme on phones, the Plan / Settings tabs, the Edit plan bar and the settings sheet now have the same background as the page; they were a shade darker (BB-96).
+
 ## [1.15.2] - 2026-12-01
 
 ### Changed
