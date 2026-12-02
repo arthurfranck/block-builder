@@ -72,12 +72,12 @@ test('the pre-paint style in index.html paints the same background and text as t
   const paint = (re) => {
     const m = pre.match(re);
     assert.ok(m, `pre-paint rule ${re}`);
-    return { bg: m[1].match(/background:([^;}]+)/)[1], ink: m[1].match(/color:([^;}]+)/)[1] };
+    return { bg: m[1].match(/(?:^|;)background:([^;}]+)/)[1], ink: m[1].match(/(?:^|;)color:([^;}]+)/)[1] };
   };
   const want = (sel) => ({ bg: block(sel)['--bg'], ink: block(sel)['--ink'] });
   assert.deepEqual(paint(/(?:^|})body\{([^}]*)\}/), want(':root,[data-theme="dark"]'));
   assert.deepEqual(paint(/\[data-theme="light"\] body\{([^}]*)\}/), want('[data-theme="light"]'));
-  assert.deepEqual(paint(/\[data-theme="auto"\] body\{([^}]*)\}/), want('[data-theme="light"]'));
+  assert.deepEqual(paint(/@media \(prefers-color-scheme:light\)\{\[data-theme="auto"\] body\{([^}]*)\}/), want('[data-theme="light"]'));
 });
 
 test('index.html keeps only the small pre-paint style inline; the rest is in styles.css', () => {
