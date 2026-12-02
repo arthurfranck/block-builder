@@ -97,7 +97,7 @@ docs/                 features in detail, components.html (every token and compo
 tests/                Playwright browser tests, Node engine tests, test server (see tests/README.md)
 .github/              CI workflow and Dependabot
 .githooks/            the git pre-commit hook (ADR 0010)
-scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76), profiles.mjs prints the five athlete profiles week by week to compare plan-engine changes (BB-48), screenshot.mjs retakes docs/screenshot.png (npm run screenshot, BB-94), components-page.mjs writes docs/components.html from styles.css (npm run docs:components, BB-82)
+scripts/              repo tooling: check-workflows.mjs checks the GitHub workflow files (BB-91), fetch-fonts.mjs refreshes fonts/ (BB-89), split-module.mjs moves code between modules with imports worked out (BB-76), profiles.mjs prints the five athlete profiles week by week to compare plan-engine changes (BB-48), screenshot.mjs retakes docs/screenshot.png (npm run screenshot, BB-94), components-page.mjs writes docs/components.html from styles.css (npm run docs:components, BB-82), style-diff.mjs compares every computed style between two git refs for refactors meant to keep the look (npm run style-diff -- main, BB-97)
 .claude/              Claude Code setup (see CLAUDE.md)
 CHANGELOG.md          what changed in each version
 CLAUDE.md             rules for working on this repo with Claude Code
