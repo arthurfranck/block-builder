@@ -8,6 +8,7 @@
 /* global document, getComputedStyle -- dumpPage and the evaluate callbacks run in the page, not in Node */
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
@@ -21,21 +22,22 @@ const VIEWPORTS = [
 ];
 const THEMES = ['dark', 'light'];
 
-/** The states compared: steps run after the page has loaded the default example plan. Add one when a refactor touches a screen not listed. */
+/** The states compared: steps run after the page has loaded the default example plan; `on` limits a state to the
+    viewport where its steps do something. Add one when a refactor touches a screen not listed. */
 export const STATES = [
   { name: 'plan', steps: async () => {} },
   { name: 'prefs', steps: async (p) => p.click('#btnPrefs') },
-  { name: 'setup', steps: async (p, mobile) => mobile && p.click('#btnEditPlan') },
-  { name: 'editor', steps: async (p, mobile) => !mobile && p.locator('table.grid td.day[data-w="0"][data-d="0"] .ses').click() },
+  { name: 'setup', on: 'phone', steps: async (p) => p.click('#btnEditPlan') }, // desktop shows settings beside the plan
+  { name: 'editor', on: 'desktop', steps: async (p) => p.locator('table.grid td.day[data-w="0"][data-d="0"] .ses').click() },
   { name: 'plans', steps: async (p) => p.click('#btnPlans') },
   { name: 'quick', steps: async (p) => { await p.locator('#plan [data-act="quick"]').first().click(); await p.locator('[data-qk="type:easy"]').waitFor(); } },
   { name: 'watch', steps: async (p) => p.locator('[data-act="wwatch"][data-w="0"]').click() },
   { name: 'intro1', steps: async (p) => p.click('#btnNew') },
   {
     name: 'intro2',
-    steps: async (p, mobile) => {
+    on: 'phone', // the setup steps exist on phones only
+    steps: async (p) => {
       await p.click('#btnNew');
-      if (!mobile) return;
       await p.click('#introCards [data-goal="race"]');
       await p.click('#introNav [data-intro="next"]');
     },
@@ -63,7 +65,7 @@ function serve(root) {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
 }
 
-/** Runs in the page: every element's computed style, box and ::before/::after, keyed by its path. */
+/** Runs in the page: computed style and box of <html>, <body> and every element in it, plus ::before/::after, keyed by path. */
 function dumpPage() {
   const skip = /^(STYLE|SCRIPT|LINK)$/;
   const key = (el) => {
@@ -76,7 +78,7 @@ function dumpPage() {
     return parts.join('/');
   };
   const out = {};
-  for (const el of document.querySelectorAll('body *')) {
+  for (const el of [document.documentElement, document.body, ...document.querySelectorAll('body *')]) {
     if (skip.test(el.tagName)) continue;
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -84,7 +86,7 @@ function dumpPage() {
     for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) d[cs[i]] = cs.getPropertyValue(cs[i]);
     for (const pe of ['::before', '::after']) {
       const c = getComputedStyle(el, pe);
-      if (c.content && c.content !== 'none') d[pe] = ['content', 'color', 'background-color', 'width', 'height', 'transform'].map((k) => c.getPropertyValue(k)).join(' | ');
+      if (c.content && c.content !== 'none') for (let i = 0; i < c.length; i++) if (!c[i].startsWith('--')) d[pe + ' ' + c[i]] = c.getPropertyValue(c[i]);
     }
     out[key(el)] = d;
   }
@@ -154,53 +156,88 @@ async function open(browser, url, vp, theme, state) {
   }
 }
 
+/** Parse the command line: { refs, only } or { error }. */
+export function parseArgs(argv) {
+  const usage = 'usage: npm run style-diff -- <base> [<head>] [--only state,state]\nstates: ' + STATES.map((x) => x.name).join(', ');
+  const i = argv.indexOf('--only');
+  const value = i >= 0 ? argv[i + 1] : undefined;
+  if (i >= 0 && (!value || value.startsWith('--'))) return { error: '--only needs a list of states\n' + usage };
+  const only = i >= 0 ? value.split(',') : null;
+  const unknown = (only || []).filter((n) => !STATES.some((x) => x.name === n));
+  if (unknown.length) return { error: `unknown state: ${unknown.join(', ')}\n` + usage };
+  const refs = argv.filter((a, k) => !a.startsWith('--') && !(i >= 0 && k === i + 1));
+  if (!refs.length || refs.length > 2) return { error: usage };
+  return { refs, only };
+}
+
 async function main(argv) {
-  const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1].split(',') : null;
-  const refs = argv.filter((a, i) => !a.startsWith('--') && argv[i - 1] !== '--only');
-  if (!refs.length || refs.length > 2) {
-    console.error('usage: npm run style-diff -- <base> [<head>] [--only state,state]\nstates: ' + STATES.map((s) => s.name).join(', '));
-    process.exit(2);
+  const args = parseArgs(argv);
+  if (args.error) {
+    console.error(args.error);
+    process.exitCode = 2;
+    return;
   }
+  const { refs, only } = args;
   const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
+  if (!refs[1]) {
+    // the working tree serves the committed bundle: warn when src/ was edited after the last build
+    const newest = Math.max(...readdirSync(join(ROOT, 'src')).map((f) => statSync(join(ROOT, 'src', f)).mtimeMs));
+    if (newest > statSync(join(ROOT, 'app.js')).mtimeMs) console.warn('warning: src/ is newer than app.js; run npm run build first, or the change is not compared');
+  }
   const tmp = await mkdtemp(join(tmpdir(), 'style-diff-'));
   const trees = [];
-  const checkout = (ref, name) => {
-    const sha = git('rev-parse', '--verify', ref + '^{commit}');
-    const dir = join(tmp, name);
-    git('worktree', 'add', '--detach', '--quiet', dir, sha);
-    trees.push(dir);
-    return dir;
-  };
-  const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch();
+  const servers = [];
+  let browser;
   try {
+    const checkout = (ref, name) => {
+      const sha = git('rev-parse', '--verify', ref + '^{commit}');
+      const dir = join(tmp, name);
+      git('worktree', 'add', '--detach', '--quiet', dir, sha);
+      trees.push(dir);
+      return dir;
+    };
     const baseDir = checkout(refs[0], 'base');
     const headDir = refs[1] ? checkout(refs[1], 'head') : ROOT;
+    const { chromium } = await import('@playwright/test');
+    browser = await chromium.launch();
     const [base, head] = await Promise.all([serve(baseDir), serve(headDir)]);
-    const states = STATES.filter((s) => !only || only.includes(s.name));
+    servers.push(base, head);
+    const states = STATES.filter((x) => !only || only.includes(x.name));
     const byState = {};
     const errors = [];
     let elements = 0;
-    for (const vp of VIEWPORTS) for (const theme of THEMES) for (const s of states) {
-      const name = `${vp.name}/${theme}/${s.name}`;
-      const [a, b] = [await open(browser, base.url, vp, theme, s), await open(browser, head.url, vp, theme, s)];
+    for (const vp of VIEWPORTS) for (const theme of THEMES) for (const st of states) {
+      if (st.on && st.on !== vp.name) continue;
+      const name = `${vp.name}/${theme}/${st.name}`;
+      const [a, b] = [await open(browser, base.url, vp, theme, st), await open(browser, head.url, vp, theme, st)];
       if (a.error || b.error) { errors.push(`${name}: ${a.error ? 'base: ' + a.error : ''}${b.error ? ' head: ' + b.error : ''}`); continue; }
       elements += Object.keys(a).length;
       byState[name] = diffDumps(a, b);
     }
-    base.close();
-    head.close();
     const groups = summarize(byState);
     const total = groups.reduce((n, g) => n + g.count, 0);
     console.log(`${refs[0]} -> ${refs[1] || 'working tree'}: ${Object.keys(byState).length} states, ${elements} elements in base`);
     for (const g of groups.slice(0, 50)) console.log(`  ${g.change}\n    ${g.count}x in ${g.states.length} state(s), e.g. ${g.example}`);
     if (groups.length > 50) console.log(`  … ${groups.length - 50} more distinct changes`);
     for (const e of errors) console.log(`  could not open ${e}`);
-    console.log(total ? `${total} changes (element x change), ${groups.length} distinct` : 'no differences');
+    const parts = [total ? `${total} changes (element x change), ${groups.length} distinct` : 'no differences', errors.length ? `${errors.length} state(s) not compared` : ''];
+    console.log(parts.filter(Boolean).join('; '));
     process.exitCode = total || errors.length ? 1 : 0;
   } finally {
-    await browser.close();
-    for (const dir of trees) git('worktree', 'remove', '--force', dir);
+    for (const sv of servers) sv.close();
+    if (browser) await browser.close().catch(() => {});
+    for (const dir of trees) {
+      try {
+        git('worktree', 'remove', '--force', dir);
+      } catch (e) {
+        console.warn(`could not remove worktree ${dir}: ${String(e.message || e).split('\n')[0]}`);
+      }
+    }
+    try {
+      git('worktree', 'prune');
+    } catch {
+      /* nothing to prune */
+    }
     await rm(tmp, { recursive: true, force: true });
   }
 }

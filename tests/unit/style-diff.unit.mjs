@@ -1,7 +1,7 @@
 // scripts/style-diff.mjs (BB-97): the diff and summary logic; the browser part is checked by running it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffDumps, summarize, STATES } from '../../scripts/style-diff.mjs';
+import { diffDumps, summarize, parseArgs, STATES } from '../../scripts/style-diff.mjs';
 
 test('identical dumps give no differences', () => {
   const d = { 'BODY:0/DIV:0': { color: 'red', box: '0,0,10,10' } };
@@ -39,4 +39,18 @@ test('properties that change together on the same elements share one line', () =
 test('state names are unique', () => {
   const names = STATES.map((s) => s.name);
   assert.equal(new Set(names).size, names.length);
+});
+
+test('the command line: refs, --only, and errors for a missing list or an unknown state', () => {
+  assert.deepEqual(parseArgs(['main']), { refs: ['main'], only: null });
+  assert.deepEqual(parseArgs(['main', 'HEAD', '--only', 'plan,quick']), { refs: ['main', 'HEAD'], only: ['plan', 'quick'] });
+  assert.deepEqual(parseArgs(['--only', 'plan', 'main']), { refs: ['main'], only: ['plan'] });
+  assert.match(parseArgs(['main', '--only']).error, /--only needs a list/);
+  assert.match(parseArgs(['main', '--only', 'plna']).error, /unknown state: plna/);
+  assert.match(parseArgs([]).error, /^usage/);
+  assert.match(parseArgs(['a', 'b', 'c']).error, /^usage/);
+});
+
+test('a state limited to one viewport names an existing one', () => {
+  for (const s of STATES) if (s.on) assert.ok(['desktop', 'phone'].includes(s.on), s.name);
 });
