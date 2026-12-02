@@ -22,6 +22,7 @@
    - Behaviour change → test change. Engine change → Node test in `tests/engine/engine.unit.mjs`; re-check the five athlete profiles when plan building changes.
    - Never run the full `npm test` locally (six setups). Run `npm run typecheck`, `npm run test:engine` and the spec files the change touches on `desktop-chrome` and `iphone-16-safari` (`npx playwright test <spec> --project=desktop-chrome --project=iphone-16-safari`); CI runs all six setups on the PR. Copy, labels or tiny CSS → the affected spec on `desktop-chrome` plus the version/changelog test is enough.
    - Say in the commit and the PR which specs and setups ran locally and that CI runs the rest. The pre-commit hook still runs `test:engine` + `test:chrome` on its own; that's expected.
+   - Refactor meant to keep the look (markup, CSS, rendering) → `npm run style-diff -- main` before the PR: no differences, or each one explained in the PR (`tests/README.md`, Visual snapshots).
    - Look changed on purpose → fresh visual baselines from the Visual baselines workflow, committed in the same PR (`tests/README.md`, Visual snapshots). Look changed by accident → fix the page.
    - Never delete or loosen a failing test: fix the page, or ask.
    - Fixing a known issue (`test.fail`, or an id in `KNOWN` in `tests/a11y.spec.ts`) → remove it and its Known issues bullet.
