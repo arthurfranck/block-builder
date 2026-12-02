@@ -5621,7 +5621,7 @@ ${s.desc}${s.note ? "\n" + t2("note") + ": " + s.note : ""}`).join("\n\n")
   }
 
   // src/app.js
-  var VERSION = "1.15.2";
+  var VERSION = "1.15.3";
   $("#appVersion").textContent = "Block Builder v" + VERSION;
   BBEngine.setLocale({ t: t2, days: () => DAYS, fmtDate: fmtDate2 });
   initSetup();

@@ -29,7 +29,7 @@ import {
 import { initIntro } from "./intro.js";
 import { initSheet } from "./sheet.js";
 
-const VERSION = "1.15.2";
+const VERSION = "1.15.3";
 $("#appVersion").textContent = "Block Builder v" + VERSION;
 BBEngine.setLocale({ t, days: () => DAYS, fmtDate });
 initSetup();
