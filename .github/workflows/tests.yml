@@ -35,14 +35,31 @@ jobs:
       - name: Dependency audit (high and critical)
         run: npm audit --audit-level=high
 
+  # BB-98: the Playwright image tag comes from playwright-core in package-lock.json, so a Dependabot update
+  # of Playwright moves the image with it. Runner's Node, no npm ci: the script has no dependencies.
+  image:
+    name: playwright image
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: image
+        # Two lines so a failing script fails the job (bash -e): echo "$(…)" would exit 0 with an empty image.
+        run: |
+          image=$(node scripts/playwright-image.mjs)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
   test:
     name: ${{ matrix.project }}
+    needs: image
     runs-on: ubuntu-latest
     # Playwright's own image ships the browsers and every system library they need, so no job
     # runs apt (apt install-deps used to hang on the runner's dpkg lock and time out at 12 min, BB-60).
-    # The tag must match playwright-core in package-lock.json, or the browsers won't be found.
+    # Its tag matches playwright-core in package-lock.json (image job above), or the browsers won't be found.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: ${{ needs.image.outputs.image }}
       options: --user 1001 --ipc=host
     timeout-minutes: 20
     strategy:
@@ -63,11 +80,6 @@ jobs:
           cache: npm
       # Exact versions from package-lock.json: a new Playwright or axe release can't change CI on its own.
       - run: npm ci --no-audit --no-fund
-      # Fails fast with a clear message if package-lock.json moved to another Playwright than the image.
-      - name: Check Playwright matches the image
-        run: |
-          want=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
-          grep -q "mcr.microsoft.com/playwright:v$want-" .github/workflows/tests.yml || { echo "::error::package-lock.json has Playwright $want: set the container image in tests.yml to v$want"; exit 1; }
       - name: "Unit tests (Node): plan engine and safe HTML"
         run: npm run test:engine
       - run: npx playwright test --project=${{ matrix.project }}

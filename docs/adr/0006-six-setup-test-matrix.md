@@ -1,7 +1,7 @@
 # 0006. Tests on six desktop and iPhone setups, required to merge
 
 - Status: Accepted
-- Decided: v1.x test suite; CI moved into Playwright's Docker image in BB-60; static checks added in BB-62
+- Decided: v1.x test suite; CI moved into Playwright's Docker image in BB-60; static checks added in BB-62; image tag taken from package-lock.json in BB-98
 
 ## Context
 Runners mostly use the plan on their phone: today's run, send to watch. Every iOS browser, Chrome included, runs on WebKit, which behaves differently from Chromium (dates, file downloads, sheets, scrolling). The work is delegated to AI agents (0007), so the tests are the spec and the main guard against regressions. They have to be strict and run on their own.
@@ -19,7 +19,7 @@ Runners mostly use the plan on their phone: today's run, send to watch. Every iO
 
 ## Consequences
 - Good: layout and touch regressions on small and large iPhones are caught before merge. The suite doubles as living documentation (`tests/README.md`, "What each file covers").
-- Good: CI is reproducible. Playwright and axe versions are pinned, and a step checks that the lockfile and the Docker image agree.
+- Good: CI is reproducible. Playwright and axe versions are pinned, and the Docker image tag is read from the lockfile (BB-98; before, a step checked that the two agree, and every Playwright update failed it until someone edited the workflows).
 - Cost: about 250 browser tests × 6 setups per push. Fine on GitHub's free runners, but slower feedback.
 - Cost: the iPhone setups emulate screen size, touch and user agent. They are not real devices, so things like the share sheet (BB-69) still need a phone.
 - Known overlap: the 17 Pro Max and 16 Pro Max setups have the same viewport today, so one of them adds little.

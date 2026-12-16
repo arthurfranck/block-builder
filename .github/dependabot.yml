@@ -1,5 +1,5 @@
 # Weekly update PRs for the test tooling and the CI actions. The six Tests jobs must pass before one merges.
-# Note: a Playwright bump also needs the container tag in tests.yml changed to match (the CI check fails until it is).
+# A Playwright bump needs no workflow edit: CI takes the container image from package-lock.json (BB-98).
 version: 2
 updates:
   - package-ecosystem: npm
