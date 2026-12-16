@@ -1,0 +1,4 @@
+# Formatting-only commits, skipped by git blame (GitHub reads this file; locally:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs).
+# BB-90: Prettier on the Playwright tests
+d9706a1d677c900eb0a7a32724af015bdfc91fdf
