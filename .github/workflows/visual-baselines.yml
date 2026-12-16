@@ -12,12 +12,25 @@ permissions:
   contents: read
 
 jobs:
-  baselines:
+  # BB-98: same image as the Tests jobs, from playwright-core in package-lock.json. Same `if` as baselines,
+  # so an ordinary branch push still runs nothing.
+  image:
     if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[snapshots]') }}
+    name: playwright image
     runs-on: ubuntu-latest
-    # Must match the image in tests.yml and playwright-core in package-lock.json.
+    timeout-minutes: 2
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: image
+        run: echo "image=$(node scripts/playwright-image.mjs)" >> "$GITHUB_OUTPUT"
+
+  baselines:
+    needs: image
+    runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: ${{ needs.image.outputs.image }}
       options: --user 1001 --ipc=host
     timeout-minutes: 15
     steps:
@@ -27,10 +40,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Check Playwright matches the image
-        run: |
-          want=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
-          grep -q "mcr.microsoft.com/playwright:v$want-" .github/workflows/visual-baselines.yml || { echo "::error::package-lock.json has Playwright $want: set the container image in visual-baselines.yml to v$want"; exit 1; }
       - name: Make the baselines
         run: rm -rf tests/visual.spec.ts-snapshots && npx playwright test tests/visual.spec.ts --project=desktop-chrome --project=iphone-16-safari --update-snapshots=all
       - uses: actions/upload-artifact@v7
