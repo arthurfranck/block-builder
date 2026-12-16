@@ -12,7 +12,7 @@ Read by the `codebase-health` skill. Project rules live in [CLAUDE.md](../CLAUDE
 - `npx playwright test --project=desktop-chrome --reporter=line`: browser suite on desktop Chrome, about 30 s. Some tests skip by design (phone-only, run-once, offline): compare the skipped count with last run, not with zero.
 
 ## What CI covers
-GitHub Actions `Tests` workflow on every push and pull request: engine tests plus Playwright in six setups (desktop Chrome and Safari, four iPhone setups), inside the Playwright container pinned to the lockfile's version. `main` is protected by those six jobs. GitHub Pages deploys `main` (`pages build and deployment`). Don't re-run the WebKit setups locally: read CI.
+GitHub Actions `Tests` workflow on every push and pull request: engine tests plus Playwright in six setups (desktop Chrome and Safari, four iPhone setups), inside the Playwright container whose tag CI reads from the lockfile (`scripts/playwright-image.mjs`, BB-98). `main` is protected by those six jobs. GitHub Pages deploys `main` (`pages build and deployment`). Don't re-run the WebKit setups locally: read CI.
 
 ## Metrics to track
 
@@ -41,7 +41,7 @@ From CLAUDE.md; check each:
 - Every user-facing string exists in both `I18N.en` and `I18N.fr` (the i18n test checks this; confirm it ran in CI).
 - `tests/fixtures/plans-v1.json` still exists (import backward compatibility).
 - `git config core.hooksPath` is `.githooks` in this checkout, so the pre-commit hook runs (ADR 0010); if not, run `npm ci`.
-- Playwright in package-lock.json matches the container tag in `.github/workflows/tests.yml`.
+- No workflow in `.github/workflows/` writes a fixed `mcr.microsoft.com/playwright:v…` tag (BB-98; `tests/unit/playwright-image.unit.mjs` also checks).
 - The Known issues section of `tests/README.md` agrees with `test.fail` lines and `KNOWN` in `tests/a11y.spec.ts`.
 
 ## Known risks

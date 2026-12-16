@@ -46,7 +46,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: image
-        run: echo "image=$(node scripts/playwright-image.mjs)" >> "$GITHUB_OUTPUT"
+        # Two lines so a failing script fails the job (bash -e): echo "$(…)" would exit 0 with an empty image.
+        run: |
+          image=$(node scripts/playwright-image.mjs)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
   test:
     name: ${{ matrix.project }}
