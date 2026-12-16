@@ -16,7 +16,7 @@ npm run test:report    # open the last HTML report
 npm run build          # rebuild app.js from src/ (the browser tests run the built app.js)
 npm run typecheck      # type-check the Playwright tests (strict) and src/ (non-strict)
 npm run lint           # ESLint on the page scripts and engine tests
-npm run format         # Prettier on the page scripts (format:check only checks)
+npm run format         # Prettier on the page scripts and the Playwright tests (format:check only checks)
 ```
 
 Every test starts on a frozen date (Friday 6 November 2026, Paris time) with empty storage, so generated plans are the same on every run. Tests that load jsPDF from cdnjs are skipped when `OFFLINE=1` is set. The page is served by a small Node server, `serve.mjs` (`node tests/serve.mjs 8765`).
@@ -80,7 +80,7 @@ Every iOS browser, Chrome included, runs on WebKit, so the iPhone Chrome setup c
 
 GitHub Actions runs every setup on each push and pull request (`.github/workflows/tests.yml`) and keeps each setup's HTML report for 14 days. Jobs run inside Playwright's own Docker image, which already has the browsers and their system libraries, so nothing is installed through apt. A first job, "playwright image", reads the image tag from `package-lock.json` (BB-98); if it fails, the six setup jobs never start and show as waiting, so look at that job first. `main` is protected: all six setups must pass before a pull request can merge or a push can land, admins included, and force-pushes are blocked. GitHub Pages publishes `main` as soon as it changes, so only tested code goes live.
 
-A separate `static checks` job type-checks `tests/*.ts` and `playwright.config.ts` with `tsc` (strict, `tsconfig.json`, no emit), runs ESLint and the Prettier check on the page code (BB-79), checks the committed `app.js` matches a fresh build of `src/` (BB-86), and runs `npm audit --audit-level=high`, so a high or critical advisory in a test dependency fails the run. It also checks `src/app.js` and `theme.js` (`tsconfig.app.json`, non-strict: wrong DOM members, duplicate keys, type mix-ups; `src/app.js` has `// @ts-check` for editors). `src/engine.js` and the engine unit tests (`.mjs`) are not type-checked yet (BB-70); the app sees the engine as untyped until then.
+A separate `static checks` job type-checks `tests/*.ts` and `playwright.config.ts` with `tsc` (strict, `tsconfig.json`, no emit), runs ESLint on the page code (BB-79) and the Prettier check on it and on the Playwright tests (BB-90; ESLint on the tests waits for typescript-eslint to support TypeScript 7, BB-99), checks the committed `app.js` matches a fresh build of `src/` (BB-86), and runs `npm audit --audit-level=high`, so a high or critical advisory in a test dependency fails the run. It also checks `src/app.js` and `theme.js` (`tsconfig.app.json`, non-strict: wrong DOM members, duplicate keys, type mix-ups; `src/app.js` has `// @ts-check` for editors). `src/engine.js` and the engine unit tests (`.mjs`) are not type-checked yet (BB-70); the app sees the engine as untyped until then.
 
 ## Test tool versions
 

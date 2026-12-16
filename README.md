@@ -112,7 +112,7 @@ CLAUDE.md             rules for working on this repo with Claude Code
 - Vendored [`@bibixx/workoutkit`](https://www.npmjs.com/package/@bibixx/workoutkit) 0.2.0 (MIT) in `vendor/workoutkit-0.2.0/`, loaded only when exporting to Apple Watch.
 - Content Security Policy (in a `<meta>` tag): scripts only from the page itself and cdnjs, styles and fonts from the page only, network requests only to Open-Meteo, no plugins, forms or `<base>` changes. No inline script is allowed: the app's code is in its own files, so a script injected into the page would not run. Those files and the stylesheet are loaded with the version in the URL (`app.js?v=1.15.3`), so a new release never runs with an older cached copy.
 - Rendering: the screen is built with one small `html` template helper (`src/html.js`) that escapes every value by default, and one function that writes it into the page; a lint rule forbids writing HTML any other way, so text from a plan or an imported file can never run as code.
-- Code style: [Prettier](https://prettier.io) (lines up to 120 characters) and [ESLint](https://eslint.org) (recommended rules) on the page scripts, checked in CI and before each commit: `npm run format`, `npm run lint`.
+- Code style: [Prettier](https://prettier.io) (lines up to 120 characters) and [ESLint](https://eslint.org) (recommended rules) on the page scripts; Prettier also on the Playwright tests; checked in CI and before each commit: `npm run format`, `npm run lint`.
 - Hosted on GitHub Pages from the `main` branch, root folder.
 
 ### Run locally
