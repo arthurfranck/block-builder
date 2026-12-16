@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  # BB-62, BB-66, BB-79, BB-86: type-check the Playwright tests and the page code, lint and format-check it,
+  # BB-62, BB-66, BB-79, BB-86, BB-90: type-check the Playwright tests and the page code, lint the page code,
+  # format-check both,
   # check the committed bundle matches src/, and fail on high or critical advisories in the dependencies.
   static:
     name: static checks
@@ -22,7 +23,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Type-check tests (strict) and src/ (non-strict)
         run: npm run typecheck
-      # BB-79: ESLint (eslint.config.mjs) and Prettier (.prettierrc.json) on the page scripts.
+      # BB-79: ESLint (eslint.config.mjs) on the page scripts; BB-90: Prettier (.prettierrc.json) on them and on the
+      # Playwright tests. ESLint on the tests waits for typescript-eslint to support TypeScript 7 (BB-99).
       - name: Lint
         run: npm run lint
       - name: Formatting
